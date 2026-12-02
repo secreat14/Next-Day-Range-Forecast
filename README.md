@@ -60,7 +60,12 @@ stock-dashboard/
 │   ├── prediction.py          NextSessionForecaster: features, training_table, fit, explain, forecast
 │   ├── backtest.py            HistoricalDataset, Backtester, HistoryBuilder
 │   ├── service.py             ForecastService: when to sync, what to store, when to retrain
-│   └── providers/             PriceProvider base class, JsonHttpClient, YahooFinance, AlpacaDaily
+│   └── providers/
+│       ├── __init__.py        build_provider(): picks Yahoo or Alpaca from the settings
+│       ├── provider.py        PriceProvider abstract base class: fetch() and the shared finish() step
+│       ├── http.py            JsonHttpClient: HTTP, JSON decoding, error mapping, logging
+│       ├── yahoo.py           YahooFinance(PriceProvider)
+│       └── alpaca.py          AlpacaDaily(PriceProvider), AlpacaCredentials
 ├── app/                       standard-library HTTP server, page, CSS, JS and history files
 ├── data/kaggle/               Kaggle price files for the backtest
 ├── data/.live/                live SQLite caches (git-ignored)
