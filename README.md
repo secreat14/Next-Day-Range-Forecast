@@ -71,6 +71,8 @@ stock-dashboard/
 ├── data/.live/                live SQLite caches (git-ignored)
 ├── config.py                  Settings: command-line options, paths, Alpaca keys from .env
 ├── server.py                  composition root: builds every object and starts the server
+├── .env                       your Alpaca keys (git-ignored; create it from .env.example)
+├── .env.example               the key names with blank values (committed)
 └── tests/                     pytest suite, one file per module
 ```
 
