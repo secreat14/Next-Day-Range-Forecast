@@ -7,7 +7,7 @@ import pytest
 
 from config import Settings
 from core.models import Bar, MarketError
-from core.providers import AlpacaCredentials, AlpacaDaily, YahooFinance, build_provider
+from core.providers import AlpacaCredentials, AlpacaDaily, PriceProvider, YahooFinance, build_provider
 from core.providers.http import JsonHttpClient
 
 
@@ -116,6 +116,26 @@ def test_alpaca_fetch_refuses_a_repeated_page_token():
     pages = [{'bars': {}, 'next_page_token': 'p2'}, {'bars': {}, 'next_page_token': 'p2'}]
     with pytest.raises(MarketError, match='invalid_provider_data'):
         alpaca(pages).fetch('AAPL')
+
+
+def test_provider_without_fetch_cannot_be_created():
+    class Incomplete(PriceProvider):
+        name, key = 'Incomplete', 'incomplete'
+
+    with pytest.raises(TypeError, match='fetch'):
+        Incomplete()
+
+
+def test_both_providers_are_price_providers():
+    assert isinstance(YahooFinance(), PriceProvider)
+    assert isinstance(AlpacaDaily(AlpacaCredentials('PK', 'secret')), PriceProvider)
+
+
+def test_finish_sorts_bars_and_rejects_an_empty_result():
+    late, early = Bar('2026-11-25', 100, 105, 98, 102, 1), Bar('2026-11-24', 100, 105, 98, 102, 1)
+    assert PriceProvider.finish({late.session: late, early.session: early}, MarketError('x')) == [early, late]
+    with pytest.raises(MarketError, match='symbol_not_found'):
+        PriceProvider.finish({}, MarketError('symbol_not_found', 404))
 
 
 def test_alpaca_credentials_hide_the_secret():

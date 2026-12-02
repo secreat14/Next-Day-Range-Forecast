@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from core.models import Bar, Instrument, MarketError
+from core.providers import PriceProvider
 from core.trading_calendar import TradingCalendar
 
 
@@ -16,7 +17,7 @@ def calendar() -> TradingCalendar:
     return TradingCalendar()
 
 
-class FakeProvider:
+class FakeProvider(PriceProvider):
     """Serves synthetic daily bars for every NYSE session of 2026 up to ``end``.
 
     Args:

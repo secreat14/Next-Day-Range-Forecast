@@ -9,10 +9,11 @@ from urllib.parse import urlencode
 from urllib.request import Request
 
 from core.models import NEW_YORK, Bar, Instrument, MarketError
+from core.providers.provider import PriceProvider
 from core.providers.http import JsonHttpClient
 
 
-class YahooFinance:
+class YahooFinance(PriceProvider):
     """Fetches about two years of split- and dividend-adjusted daily bars.
 
     Args:
@@ -108,6 +109,4 @@ class YahooFinance:
                 continue
             factor = adjusted / close
             bars[session] = Bar(session, open_ * factor, high * factor, low * factor, adjusted, raw.volume)
-        if not bars:
-            raise MarketError('invalid_provider_data')
-        return instrument, sorted(bars.values(), key=lambda bar: bar.session)
+        return instrument, PriceProvider.finish(bars, MarketError('invalid_provider_data'))

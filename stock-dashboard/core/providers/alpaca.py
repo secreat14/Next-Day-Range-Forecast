@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from urllib.request import Request
 
 from core.models import NEW_YORK, Bar, Instrument, MarketError, normalize_symbol, utc_now
+from core.providers.provider import PriceProvider
 from core.providers.http import JsonHttpClient
 
 
@@ -32,7 +33,7 @@ class AlpacaCredentials:
     secret_key: str = field(repr=False)
 
 
-class AlpacaDaily:
+class AlpacaDaily(PriceProvider):
     """Fetches about two years of adjusted daily bars from Alpaca's data API.
 
     Market data lives on ``data.alpaca.markets`` for paper and live keys alike.
@@ -102,10 +103,9 @@ class AlpacaDaily:
             if page == params.get('page_token'):  # the same token twice would loop forever
                 raise MarketError('invalid_provider_data')
             params['page_token'] = page
-        if not bars:
-            raise MarketError('symbol_not_found', 404)
+        ordered = self.finish(bars, MarketError('symbol_not_found', 404))
         instrument = self.lookup(symbol) or Instrument(symbol, symbol, 'US_EQUITY')
-        return instrument, sorted(bars.values(), key=lambda bar: bar.session)
+        return instrument, ordered
 
     def request(self, params: dict[str, Any]) -> dict[str, Any]:
         """Fetch one page of bars.

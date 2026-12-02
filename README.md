@@ -60,7 +60,7 @@ stock-dashboard/
 │   ├── prediction.py          NextSessionForecaster: features, training_table, fit, explain, forecast
 │   ├── backtest.py            HistoricalDataset, Backtester, HistoryBuilder
 │   ├── service.py             ForecastService: when to sync, what to store, when to retrain
-│   └── providers/             PriceProvider protocol, JsonHttpClient, YahooFinance, AlpacaDaily
+│   └── providers/             PriceProvider base class, JsonHttpClient, YahooFinance, AlpacaDaily
 ├── app/                       standard-library HTTP server, page, CSS, JS and history files
 ├── data/kaggle/               Kaggle price files for the backtest
 ├── data/.live/                live SQLite caches (git-ignored)
@@ -88,7 +88,7 @@ flowchart TD
         backtester["Backtester<br/>yearly walk-forward"]
         dataset["HistoricalDataset<br/>load + clean with pandas"]
         forecaster["NextSessionForecaster<br/>features · fit · explain"]
-        provider["PriceProvider protocol<br/>YahooFinance · AlpacaDaily"]
+        provider["PriceProvider (abstract)<br/>YahooFinance · AlpacaDaily inherit"]
         client["JsonHttpClient<br/>HTTP · error mapping · logging"]
         store["MarketStore<br/>SQLite cache"]
         calendar["TradingCalendar<br/>NYSE sessions"]
