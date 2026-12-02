@@ -95,7 +95,7 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       },
     };
     const englishMonth = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
-    let language = 'zh-CN';
+    let language = 'en';
 
     function monthText(month) {
       if (language === 'zh-CN') return Number(month) + ' 月';
@@ -128,12 +128,15 @@ loadHistory().then(([data, quotes, historicalModels]) => {
     const addSymbol = document.getElementById('add-symbol');
     const refreshButton = document.getElementById('live-refresh');
     const languageButtons = Array.from(document.querySelectorAll('[data-language]'));
-    const textTranslations = Array.from(document.querySelectorAll('[data-en]'), element => ({
-      element, chinese: element.textContent, english: element.dataset.en,
+    const textTranslations = Array.from(document.querySelectorAll('[data-zh]'), element => ({
+      element, chinese: element.dataset.zh, english: element.textContent,
     }));
-    const ariaTranslations = Array.from(document.querySelectorAll('[data-en-aria]'), element => ({
-      element, chinese: element.getAttribute('aria-label'), english: element.dataset.enAria,
+    const ariaTranslations = Array.from(document.querySelectorAll('[data-zh-aria]'), element => ({
+      element, chinese: element.dataset.zhAria, english: element.getAttribute('aria-label'),
     }));
+    const searchPlaceholders = { en: symbolSearch.placeholder, 'zh-CN': symbolSearch.dataset.zhPlaceholder };
+    const liveTitleText = document.getElementById('live-prediction-title');
+    const liveTitleTranslations = { en: liveTitleText.textContent, 'zh-CN': liveTitleText.dataset.zh };
     const rangeButtons = Array.from(document.querySelectorAll('[data-range]'));
     const yearFilter = document.getElementById('year-filter');
     const monthFilter = document.getElementById('month-filter');
@@ -1132,7 +1135,7 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       }).format(new Date(result.syncedAt)) : '—');
 
       const liveTitle = document.getElementById('live-prediction-title');
-      liveTitle.textContent = stale ? labels.previousPrediction : language === 'en' ? liveTitle.dataset.en : '下一交易日振幅';
+      liveTitle.textContent = stale ? labels.previousPrediction : liveTitleTranslations[language];
       let status = !hasLocalAPI ? labels.offline : result ? labels[result.sourceState] : '';
       if (result?.sourceState === 'delayed') status = labels.delayed(result.expectedSession);
       if (live.error) status = labels[live.error] || labels.provider_unavailable;
@@ -1180,7 +1183,7 @@ loadHistory().then(([data, quotes, historicalModels]) => {
         element.setAttribute('aria-label', label);
         if (element.hasAttribute('title')) element.title = label;
       }
-      symbolSearch.placeholder = useEnglish ? symbolSearch.dataset.enPlaceholder : '输入代码或名称';
+      symbolSearch.placeholder = searchPlaceholders[next];
       languageButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.language === next));
       document.title = document.getElementById('page-title').textContent;
       if (remember) {
@@ -1227,9 +1230,9 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       renderBars(selection().visible);
     }));
 
-    let startingLanguage = 'zh-CN';
+    let startingLanguage = 'en';
     try {
-      if (localStorage.getItem('stock-forecast-language') === 'en') startingLanguage = 'en';
+      if (localStorage.getItem('stock-forecast-language') === 'zh-CN') startingLanguage = 'zh-CN';
     } catch {}
     applyLanguage(startingLanguage);
     if (hasLocalAPI) {

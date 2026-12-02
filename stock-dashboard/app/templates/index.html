@@ -1,62 +1,62 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>美股次日振幅预测</title>
+  <title>U.S. Stock Next-Day Range Forecast</title>
   <link rel="stylesheet" href="/static/css/dashboard.css">
 </head>
 <body>
   <main class="wrap" id="overview">
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
-        <h1 id="page-title" data-en="U.S. Stock Next-Day Range Forecast">美股次日振幅预测</h1>
-        <p data-en="Daily candlesticks / Random forest backtest">日 K 行情 / 随机森林回测</p>
+        <h1 id="page-title" data-zh="美股次日振幅预测">U.S. Stock Next-Day Range Forecast</h1>
+        <p data-zh="日 K 行情 / 随机森林回测">Daily candlesticks / Random forest backtest</p>
       </div>
       <div class="segments language-switch" role="group" aria-label="语言 / Language">
-        <button class="segment" type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="true">中文</button>
-        <button class="segment" type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+        <button class="segment" type="button" data-language="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+        <button class="segment" type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="false">中文</button>
       </div>
       <div class="hero-meta" id="history-period">
-        <b data-en="Out-of-sample test period">样本外测试期</b>
+        <b data-zh="样本外测试期">Out-of-sample test period</b>
         <span>2015-01-02 — 2017-11-10</span>
       </div>
     </section>
 
     <div class="view-controls">
-      <div class="segments" role="group" aria-label="看板页面" data-en-aria="Dashboard views">
-        <button class="segment" id="live-tab" type="button" data-view="live" data-en="Live forecast" aria-controls="live-view" aria-pressed="false">实时预测</button>
-        <button class="segment" id="history-tab" type="button" data-view="history" data-en="Historical backtest" aria-controls="history-view" aria-pressed="true">历史回测</button>
+      <div class="segments" role="group" aria-label="Dashboard views" data-zh-aria="看板页面">
+        <button class="segment" id="live-tab" type="button" data-view="live" data-zh="实时预测" aria-controls="live-view" aria-pressed="false">Live forecast</button>
+        <button class="segment" id="history-tab" type="button" data-view="history" data-zh="历史回测" aria-controls="history-view" aria-pressed="true">Historical backtest</button>
       </div>
     </div>
-    <div class="filters" aria-label="行情与预测筛选" data-en-aria="Market and forecast filters">
+    <div class="filters" aria-label="Market and forecast filters" data-zh-aria="行情与预测筛选">
       <div class="filter-group symbol-picker">
-        <label class="filter-label" for="symbol-select" data-en="Stock / ETF">股票 / ETF</label>
-        <input class="search-field" id="symbol-search" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-label="检索股票或 ETF" data-en-aria="Search stocks or ETFs" placeholder="输入代码或名称" data-en-placeholder="Ticker or name">
+        <label class="filter-label" for="symbol-select" data-zh="股票 / ETF">Stock / ETF</label>
+        <input class="search-field" id="symbol-search" type="search" autocomplete="off" spellcheck="false" maxlength="60" aria-label="Search stocks or ETFs" data-zh-aria="检索股票或 ETF" placeholder="Ticker or name" data-zh-placeholder="输入代码或名称">
         <select class="date-select" id="symbol-select"></select>
-        <button class="action" id="add-symbol" type="button" data-en="Add ticker" hidden>添加代码</button>
+        <button class="action" id="add-symbol" type="button" data-zh="添加代码" hidden>Add ticker</button>
       </div>
       <div class="time-filters" id="history-filters">
         <div class="filter-group">
-          <span class="filter-label" id="range-label" data-en="Range">区间</span>
+          <span class="filter-label" id="range-label" data-zh="区间">Range</span>
           <div class="segments" role="group" aria-labelledby="range-label">
-            <button class="segment" type="button" data-range="1M" aria-label="最近 1 个月" data-en-aria="Last 1 month" title="最近 1 个月" aria-pressed="false">1M</button>
-            <button class="segment" type="button" data-range="3M" aria-label="最近 3 个月" data-en-aria="Last 3 months" title="最近 3 个月" aria-pressed="false">3M</button>
-            <button class="segment" type="button" data-range="6M" aria-label="最近 6 个月" data-en-aria="Last 6 months" title="最近 6 个月" aria-pressed="false">6M</button>
-            <button class="segment" type="button" data-range="YTD" aria-label="年初至样本期末" data-en-aria="Year start to sample end" title="年初至样本期末" aria-pressed="false">YTD</button>
-            <button class="segment" type="button" data-range="ALL" aria-label="全部样本" data-en-aria="All observations" title="全部样本" aria-pressed="false">ALL</button>
+            <button class="segment" type="button" data-range="1M" aria-label="Last 1 month" data-zh-aria="最近 1 个月" title="Last 1 month" aria-pressed="false">1M</button>
+            <button class="segment" type="button" data-range="3M" aria-label="Last 3 months" data-zh-aria="最近 3 个月" title="Last 3 months" aria-pressed="false">3M</button>
+            <button class="segment" type="button" data-range="6M" aria-label="Last 6 months" data-zh-aria="最近 6 个月" title="Last 6 months" aria-pressed="false">6M</button>
+            <button class="segment" type="button" data-range="YTD" aria-label="Year start to sample end" data-zh-aria="年初至样本期末" title="Year start to sample end" aria-pressed="false">YTD</button>
+            <button class="segment" type="button" data-range="ALL" aria-label="All observations" data-zh-aria="全部样本" title="All observations" aria-pressed="false">ALL</button>
           </div>
         </div>
         <div class="calendar-controls">
-          <label class="sr-only" for="year-filter" data-en="Year">年份</label>
+          <label class="sr-only" for="year-filter" data-zh="年份">Year</label>
           <select class="date-select" id="year-filter">
-            <option value="all" data-en="By year">按年份</option>
-            <option value="2015" data-en="2015">2015 年</option>
-            <option value="2016" data-en="2016">2016 年</option>
-            <option value="2017" selected data-en="2017">2017 年</option>
+            <option value="all" data-zh="按年份">By year</option>
+            <option value="2015" data-zh="2015 年">2015</option>
+            <option value="2016" data-zh="2016 年">2016</option>
+            <option value="2017" selected data-zh="2017 年">2017</option>
           </select>
-          <label class="sr-only" for="month-filter" data-en="Month">月份</label>
+          <label class="sr-only" for="month-filter" data-zh="月份">Month</label>
           <select class="date-select" id="month-filter">
             <option value="all">全年</option>
           </select>
@@ -70,40 +70,40 @@
     <section id="live-view" class="live-view" aria-labelledby="live-tab" hidden>
       <div class="live-details">
         <article class="panel live-prediction-panel">
-          <div class="panel-head"><div><h2 id="live-prediction-title" data-en="Next trading day range">下一交易日振幅</h2><p id="live-instrument"></p></div></div>
+          <div class="panel-head"><div><h2 id="live-prediction-title" data-zh="下一交易日振幅">Next trading day range</h2><p id="live-instrument"></p></div></div>
           <div class="live-prediction"><span id="live-prediction">—</span><small> %</small></div>
           <div class="live-metadata">
-            <div><div class="filter-label" data-en="Forecast session">预测交易日</div><div class="value" id="live-target">—</div></div>
-            <div><div class="filter-label" data-en="Last completed session">最后完整交易日</div><div class="value" id="live-latest">—</div></div>
-            <div><div class="filter-label" data-en="5-day baseline">5 日均值基线</div><div class="value" id="live-baseline">—</div></div>
+            <div><div class="filter-label" data-zh="预测交易日">Forecast session</div><div class="value" id="live-target">—</div></div>
+            <div><div class="filter-label" data-zh="最后完整交易日">Last completed session</div><div class="value" id="live-latest">—</div></div>
+            <div><div class="filter-label" data-zh="5 日均值基线">5-day baseline</div><div class="value" id="live-baseline">—</div></div>
           </div>
         </article>
         <section class="panel">
           <div class="panel-head">
-            <div><h2 data-en="Market data and sync">行情与同步</h2><p><a id="live-provider" href="https://help.yahoo.com/kb/finance/article-exchanges-data-delays-sln2310.html" target="_blank" rel="noopener noreferrer">Yahoo Finance</a> → SQLite</p></div>
-            <button class="action" id="live-refresh" type="button" data-en="Refresh prices">刷新行情</button>
+            <div><h2 data-zh="行情与同步">Market data and sync</h2><p><a id="live-provider" href="https://help.yahoo.com/kb/finance/article-exchanges-data-delays-sln2310.html" target="_blank" rel="noopener noreferrer">Yahoo Finance</a> → SQLite</p></div>
+            <button class="action" id="live-refresh" type="button" data-zh="刷新行情">Refresh prices</button>
           </div>
           <p class="status-line" id="live-status" role="status"></p>
           <div class="live-metadata">
-            <div><div class="filter-label" data-en="Last successful sync">最近成功同步</div><div class="value" id="live-synced">—</div></div>
+            <div><div class="filter-label" data-zh="最近成功同步">Last successful sync</div><div class="value" id="live-synced">—</div></div>
           </div>
-          <p class="tree-context" data-en="Daily bars become eligible 20 minutes after the regular session closes. The page checks every minute while open.">常规交易收盘 20 分钟后纳入当日日线。页面打开期间每分钟检查一次。</p>
-          <a id="live-launch" href="http://127.0.0.1:18765/" hidden data-en="Open local forecast server">打开本地预测服务</a>
+          <p class="tree-context" data-zh="常规交易收盘 20 分钟后纳入当日日线。页面打开期间每分钟检查一次。">Daily bars become eligible 20 minutes after the regular session closes. The page checks every minute while open.</p>
+          <a id="live-launch" href="http://127.0.0.1:18765/" hidden data-zh="打开本地预测服务">Open local forecast server</a>
         </section>
       </div>
       <figure class="panel quote-panel" id="live-quotes" hidden>
         <figcaption class="panel-head">
-          <div><h2 data-en="Recent daily candlesticks and volume">近期日 K 线和成交量</h2><p id="live-quote-period"></p></div>
+          <div><h2 data-zh="近期日 K 线和成交量">Recent daily candlesticks and volume</h2><p id="live-quote-period"></p></div>
         </figcaption>
         <div class="plot" id="live-quote-plot">
-          <canvas tabindex="0" role="img" aria-label="近期日 K 线和成交量。用左右方向键查看读数。" data-en-aria="Recent daily candlesticks and volume. Use left and right arrows to inspect values."></canvas>
+          <canvas tabindex="0" role="img" aria-label="Recent daily candlesticks and volume. Use left and right arrows to inspect values." data-zh-aria="近期日 K 线和成交量。用左右方向键查看读数。"></canvas>
           <div class="tooltip" hidden></div>
         </div>
       </figure>
       <section class="panel model-panel" id="live-model" aria-labelledby="live-model-title">
         <div class="panel-head">
-          <div><h2 id="live-model-title" data-en="Random forest decision nodes">随机森林决策节点</h2><p data-model-summary></p></div>
-          <div class="tree-selector"><label class="filter-label" for="live-tree-select" data-en="Decision tree">决策树</label><select class="date-select" id="live-tree-select" data-tree-select disabled></select></div>
+          <div><h2 id="live-model-title" data-zh="随机森林决策节点">Random forest decision nodes</h2><p data-model-summary></p></div>
+          <div class="tree-selector"><label class="filter-label" for="live-tree-select" data-zh="决策树">Decision tree</label><select class="date-select" id="live-tree-select" data-tree-select disabled></select></div>
         </div>
         <p class="tree-context" data-model-context></p>
         <div data-tree-body></div>
@@ -112,45 +112,45 @@
 
     <section id="history-view" aria-labelledby="history-tab">
     <div class="chart-grid">
-      <figure class="panel quote-panel" aria-label="历史日 K 线和成交量" data-en-aria="Historical daily candlesticks and volume">
+      <figure class="panel quote-panel" aria-label="Historical daily candlesticks and volume" data-zh-aria="历史日 K 线和成交量">
         <figcaption class="quote-head">
           <div>
             <div class="quote-caption"><h2 id="quote-symbol">AAPL</h2><span id="quote-name">苹果公司</span></div>
             <div class="quote-price">
               <strong id="quote-price">—</strong><small>USD</small>
-              <span class="quote-change" id="quote-change"></span><small data-en="vs. prior close">较前收</small>
+              <span class="quote-change" id="quote-change"></span><small data-zh="较前收">vs. prior close</small>
             </div>
           </div>
-          <div class="quote-meta"><b data-en="Daily · Adjusted prices">日 K · 复权价格</b><time id="quote-date"></time></div>
+          <div class="quote-meta"><b data-zh="日 K · 复权价格">Daily · Adjusted prices</b><time id="quote-date"></time></div>
         </figcaption>
         <div class="quote-fields">
-          <span><span data-en="Open">开</span> <b id="quote-open">—</b></span>
-          <span><span data-en="High">高</span> <b id="quote-high">—</b></span>
-          <span><span data-en="Low">低</span> <b id="quote-low">—</b></span>
-          <span><span data-en="Close">收</span> <b id="quote-close">—</b></span>
-          <span><span data-en="Vol">量</span> <b id="quote-volume">—</b></span>
+          <span><span data-zh="开">Open</span> <b id="quote-open">—</b></span>
+          <span><span data-zh="高">High</span> <b id="quote-high">—</b></span>
+          <span><span data-zh="低">Low</span> <b id="quote-low">—</b></span>
+          <span><span data-zh="收">Close</span> <b id="quote-close">—</b></span>
+          <span><span data-zh="量">Vol</span> <b id="quote-volume">—</b></span>
         </div>
         <div class="plot" id="quote-plot">
-          <canvas tabindex="0" role="img" aria-label="日 K 线和成交量。用左右方向键查看各交易日的开盘、最高、最低、收盘价和成交量。" data-en-aria="Daily candlesticks and volume. Use the left and right arrows to inspect open, high, low, close, and volume."></canvas>
+          <canvas tabindex="0" role="img" aria-label="Daily candlesticks and volume. Use the left and right arrows to inspect open, high, low, close, and volume." data-zh-aria="日 K 线和成交量。用左右方向键查看各交易日的开盘、最高、最低、收盘价和成交量。"></canvas>
           <div class="tooltip" hidden></div>
         </div>
         <p class="chart-footer quote-legend">
-          <span><i aria-hidden="true"></i><span data-en="Close ≥ open">收盘价 ≥ 开盘价</span></span>
-          <span><i class="down" aria-hidden="true"></i><span data-en="Close &lt; open">收盘价 &lt; 开盘价</span></span>
-          <span data-en="Volume bars below">下方柱为成交量</span>
+          <span><i aria-hidden="true"></i><span data-zh="收盘价 ≥ 开盘价">Close ≥ open</span></span>
+          <span><i class="down" aria-hidden="true"></i><span data-zh="收盘价 &lt; 开盘价">Close &lt; open</span></span>
+          <span data-zh="下方柱为成交量">Volume bars below</span>
         </p>
       </figure>
-      <aside class="evaluation-stack" id="evaluation" aria-label="回测指标与模型对比" data-en-aria="Backtest metrics and model comparison">
-        <section class="metric-strip" aria-label="当前回测指标" data-en-aria="Current backtest metrics">
-          <div class="stat"><div class="stat-label" data-en="Mean actual range">平均实际振幅</div><div class="stat-value"><span id="mean-range">—</span><small>%</small></div><div class="stat-note" data-en="Daily average for this period">所选期间的日均振幅</div></div>
-          <div class="stat"><div class="stat-label" data-en="Mean absolute error · MAE">平均绝对误差 · MAE</div><div class="stat-value"><span id="mae-value">—</span><small data-en="pp">百分点</small></div><div class="stat-note" data-en="Random forest">随机森林</div></div>
-          <div class="stat"><div class="stat-label" data-en="Root mean squared error · RMSE">均方根误差 · RMSE</div><div class="stat-value"><span id="rmse-value">—</span><small data-en="pp">百分点</small></div><div class="stat-note" data-en="Random forest">随机森林</div></div>
-          <div class="stat"><div class="stat-label" data-en="Out-of-sample forecasts">样本外预测数</div><div class="stat-value"><span id="sample-count">—</span><small data-en="days">天</small></div><div class="stat-note" id="sample-period"></div></div>
+      <aside class="evaluation-stack" id="evaluation" aria-label="Backtest metrics and model comparison" data-zh-aria="回测指标与模型对比">
+        <section class="metric-strip" aria-label="Current backtest metrics" data-zh-aria="当前回测指标">
+          <div class="stat"><div class="stat-label" data-zh="平均实际振幅">Mean actual range</div><div class="stat-value"><span id="mean-range">—</span><small>%</small></div><div class="stat-note" data-zh="所选期间的日均振幅">Daily average for this period</div></div>
+          <div class="stat"><div class="stat-label" data-zh="平均绝对误差 · MAE">Mean absolute error · MAE</div><div class="stat-value"><span id="mae-value">—</span><small data-zh="百分点">pp</small></div><div class="stat-note" data-zh="随机森林">Random forest</div></div>
+          <div class="stat"><div class="stat-label" data-zh="均方根误差 · RMSE">Root mean squared error · RMSE</div><div class="stat-value"><span id="rmse-value">—</span><small data-zh="百分点">pp</small></div><div class="stat-note" data-zh="随机森林">Random forest</div></div>
+          <div class="stat"><div class="stat-label" data-zh="样本外预测数">Out-of-sample forecasts</div><div class="stat-value"><span id="sample-count">—</span><small data-zh="天">days</small></div><div class="stat-note" id="sample-period"></div></div>
         </section>
         <figure class="panel compare">
           <figcaption class="panel-head">
-            <div><h2 data-en="Model error comparison">模型误差对比</h2><p data-en="Percentage points · lower is better">单位为百分点，越低越好</p></div>
-            <div class="segments" role="group" aria-label="误差指标" data-en-aria="Error measure">
+            <div><h2 data-zh="模型误差对比">Model error comparison</h2><p data-zh="单位为百分点，越低越好">Percentage points · lower is better</p></div>
+            <div class="segments" role="group" aria-label="Error measure" data-zh-aria="误差指标">
               <button class="segment" type="button" data-metric="mae" aria-pressed="true">MAE</button>
               <button class="segment" type="button" data-metric="rmse" aria-pressed="false">RMSE</button>
             </div>
@@ -163,48 +163,48 @@
 
       <figure class="panel">
         <figcaption class="panel-head">
-          <div><h2 data-en="Actual vs. predicted range">实际与预测振幅</h2><p id="forecast-scope">AAPL · 苹果公司 · 日度振幅（%）</p></div>
-          <div class="legend"><span><i class="actual"></i><span data-en="Actual">实际值</span></span><span><i></i><span data-en="Random forest">随机森林</span></span></div>
+          <div><h2 data-zh="实际与预测振幅">Actual vs. predicted range</h2><p id="forecast-scope">AAPL · 苹果公司 · 日度振幅（%）</p></div>
+          <div class="legend"><span><i class="actual"></i><span data-zh="实际值">Actual</span></span><span><i></i><span data-zh="随机森林">Random forest</span></span></div>
         </figcaption>
         <div class="plot" id="forecast-plot">
-          <canvas tabindex="0" role="img" aria-label="实际振幅和随机森林预测时间序列。用左右方向键查看数据点。" data-en-aria="Actual and predicted daily ranges. Use the left and right arrows to inspect values."></canvas>
+          <canvas tabindex="0" role="img" aria-label="Actual and predicted daily ranges. Use the left and right arrows to inspect values." data-zh-aria="实际振幅和随机森林预测时间序列。用左右方向键查看数据点。"></canvas>
           <div class="tooltip" hidden></div>
         </div>
-        <p class="chart-footer" data-en="Dates are the trading days being forecast.">横轴为预测目标交易日。</p>
+        <p class="chart-footer" data-zh="横轴为预测目标交易日。">Dates are the trading days being forecast.</p>
       </figure>
       <figure class="panel heat">
         <figcaption class="panel-head">
-          <div><h2 data-en="Error heatmap">误差热力图</h2><p id="heat-scope">全年 · 随机森林 MAE（百分点） · 点击单元格筛选</p></div>
+          <div><h2 data-zh="误差热力图">Error heatmap</h2><p id="heat-scope">全年 · 随机森林 MAE（百分点） · 点击单元格筛选</p></div>
         </figcaption>
-        <table aria-label="按证券代码和年份对比随机森林 MAE" data-en-aria="Random forest MAE by ticker and year" aria-describedby="heat-scope">
-          <thead><tr><th scope="col" data-en="Ticker">代码</th><th scope="col">2015</th><th scope="col">2016</th><th scope="col">2017</th></tr></thead>
+        <table aria-label="Random forest MAE by ticker and year" data-zh-aria="按证券代码和年份对比随机森林 MAE" aria-describedby="heat-scope">
+          <thead><tr><th scope="col" data-zh="代码">Ticker</th><th scope="col">2015</th><th scope="col">2016</th><th scope="col">2017</th></tr></thead>
           <tbody id="heat-body"></tbody>
         </table>
         <div class="heat-key" aria-hidden="true"><span id="heat-min"></span><span class="colors" id="heat-key"></span><span id="heat-max"></span></div>
       </figure>
       <figure class="panel wide-panel">
         <figcaption class="panel-head">
-          <div><h2 data-en="Rolling mean absolute error">滚动平均绝对误差</h2><p data-en="30 trading days · percentage points">30 个交易日 · 百分点</p></div>
-          <div class="legend"><span><i></i><span data-en="Random forest">随机森林</span></span><span><i class="baseline"></i><span data-en="5-day average range">5 日平均振幅</span></span></div>
+          <div><h2 data-zh="滚动平均绝对误差">Rolling mean absolute error</h2><p data-zh="30 个交易日 · 百分点">30 trading days · percentage points</p></div>
+          <div class="legend"><span><i></i><span data-zh="随机森林">Random forest</span></span><span><i class="baseline"></i><span data-zh="5 日平均振幅">5-day average range</span></span></div>
         </figcaption>
         <div class="plot plot-compact" id="error-plot">
-          <canvas tabindex="0" role="img" aria-label="随机森林和五日平均振幅的三十交易日滚动平均绝对误差。用左右方向键查看数据点。" data-en-aria="30-trading-day rolling MAE for the random forest and five-day average. Use the left and right arrows to inspect values."></canvas>
+          <canvas tabindex="0" role="img" aria-label="30-trading-day rolling MAE for the random forest and five-day average. Use the left and right arrows to inspect values." data-zh-aria="随机森林和五日平均振幅的三十交易日滚动平均绝对误差。用左右方向键查看数据点。"></canvas>
           <div class="tooltip" hidden></div>
         </div>
-        <p class="chart-footer" data-en="Each point uses forecast errors from the preceding 30 trading days, including the date shown.">每个点使用截至该日最近 30 个交易日的预测误差。</p>
+        <p class="chart-footer" data-zh="每个点使用截至该日最近 30 个交易日的预测误差。">Each point uses forecast errors from the preceding 30 trading days, including the date shown.</p>
       </figure>
     </div>
       <section class="panel model-panel" id="history-model" aria-labelledby="history-model-title">
         <div class="panel-head">
-          <div><h2 id="history-model-title" data-en="Random forest decision nodes">随机森林决策节点</h2><p data-model-summary></p></div>
-          <div class="tree-selector"><label class="filter-label" for="history-tree-select" data-en="Decision tree">决策树</label><select class="date-select" id="history-tree-select" data-tree-select disabled></select></div>
+          <div><h2 id="history-model-title" data-zh="随机森林决策节点">Random forest decision nodes</h2><p data-model-summary></p></div>
+          <div class="tree-selector"><label class="filter-label" for="history-tree-select" data-zh="决策树">Decision tree</label><select class="date-select" id="history-tree-select" data-tree-select disabled></select></div>
         </div>
         <p class="tree-context" data-model-context></p>
         <div data-tree-body></div>
       </section>
     <footer>
-      <span><span data-en="Data source">数据来源</span> <a href="https://www.kaggle.com/datasets/borismarjanovic/price-volume-data-for-all-us-stocks-etfs" target="_blank" rel="noopener noreferrer">Kaggle · Huge Stock Market Dataset ↗</a></span>
-      <span data-en="3 stocks · 3 ETFs · 4,332 out-of-sample forecasts">3 只股票 · 3 只 ETF · 4,332 个样本外预测</span>
+      <span><span data-zh="数据来源">Data source</span> <a href="https://www.kaggle.com/datasets/borismarjanovic/price-volume-data-for-all-us-stocks-etfs" target="_blank" rel="noopener noreferrer">Kaggle · Huge Stock Market Dataset ↗</a></span>
+      <span data-zh="3 只股票 · 3 只 ETF · 4,332 个样本外预测">3 stocks · 3 ETFs · 4,332 out-of-sample forecasts</span>
     </footer>
     </section>
     <noscript><p>启用 JavaScript 后可查看图表和筛选结果。</p></noscript>
