@@ -1,11 +1,15 @@
 .venv/
 .data/
+.live/
 __pycache__/
 .pytest_cache/
+.coverage
 local-secrets/
 logs/
 .DS_Store
 *.py[cod]
 .env
 .env.*
+!.env.example
 *.sqlite3*
+docs/
