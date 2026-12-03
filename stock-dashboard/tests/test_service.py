@@ -51,6 +51,18 @@ def test_gap_in_recent_sessions_refuses_to_forecast(tmp_path, calendar):
     assert result['reason'] == 'missing_sessions'
 
 
+def test_older_gap_excludes_training_rows_across_it(tmp_path, calendar):
+    full, _ = make_service(tmp_path / 'full', FakeProvider(calendar), calendar, AFTER_CLOSE_NOV_24)
+    partial, _ = make_service(tmp_path / 'partial', FakeProvider(calendar, skip=('2026-03-24',)),
+                              calendar, AFTER_CLOSE_NOV_24)
+    baseline = full.forecast('AAPL')['forecast']
+    result = partial.forecast('AAPL')
+    assert result['reason'] is None
+    assert result['forecast']['features'] == pytest.approx(baseline['features'])
+    # The missing bar, the following return, and every overlapping window or label are unusable.
+    assert result['forecast']['trainingRows'] == baseline['trainingRows'] - 24
+
+
 def test_uncatalogued_symbol_is_not_found(tmp_path, calendar, provider):
     service, _ = make_service(tmp_path, provider, calendar, AFTER_CLOSE_NOV_24)
     with pytest.raises(MarketError) as error:

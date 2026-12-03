@@ -312,10 +312,14 @@ class HistoryBuilder:
             >>> builder.is_stale()
             False
         """
-        manifest = self.out_dir / 'manifest.json'
-        if not manifest.is_file():
+        if not self.files_present():
             return True
-        return json.loads(manifest.read_text()).get('fingerprint') != self.fingerprint()
+        manifest = self.out_dir / 'manifest.json'
+        try:
+            info = json.loads(manifest.read_text())
+        except json.JSONDecodeError:
+            return True
+        return not isinstance(info, dict) or info.get('fingerprint') != self.fingerprint()
 
     def build(self) -> dict[str, Any]:
         """Run the backtest for every symbol and shape the three payloads.

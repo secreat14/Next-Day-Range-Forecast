@@ -44,6 +44,14 @@ def test_from_args_stops_on_half_set_keys(tmp_path):
         Settings.from_args([], env_file=env_file, environ={})
 
 
+def test_explicit_yahoo_ignores_incomplete_alpaca_credentials(tmp_path):
+    env_file = tmp_path / '.env'
+    env_file.write_text(f'{ENV_KEY_ID}=fixture-key\n')
+    settings = Settings.from_args(['--provider', 'yahoo'], env_file=env_file, environ={})
+    assert settings.provider == 'yahoo'
+    assert settings.alpaca is None
+
+
 def test_from_args_refuses_alpaca_without_keys(tmp_path):
     with pytest.raises(SystemExit):
         Settings.from_args(['--provider', 'alpaca'], env_file=tmp_path / '.env', environ={})

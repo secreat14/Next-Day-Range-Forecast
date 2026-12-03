@@ -54,6 +54,26 @@ def test_build_reproduces_the_committed_history_files():
 
 
 @needs_kaggle
+@pytest.mark.parametrize('damage', ['missing output', 'invalid manifest'])
+def test_rebuild_recovers_a_missing_or_incomplete_history(tmp_path, monkeypatch, damage):
+    builder = HistoryBuilder(KAGGLE, Backtester(NextSessionForecaster()), tmp_path)
+    payloads = {name: {'test': name} for name in ('backtest', 'quotes', 'models')}
+    monkeypatch.setattr(builder, 'build', lambda: payloads)
+    builder.write(payloads, builder.fingerprint())
+
+    if damage == 'missing output':
+        (tmp_path / 'models.json').unlink()
+    else:
+        (tmp_path / 'manifest.json').write_text('{')
+
+    builder.ensure_fresh()
+    assert builder.state == 'ready'
+    assert builder.files_present()
+    assert not builder.is_stale()
+    assert json.loads((tmp_path / 'models.json').read_text()) == payloads['models']
+
+
+@needs_kaggle
 def test_training_never_reaches_the_predicted_year():
     result = Backtester(NextSessionForecaster()).run(KAGGLE.load('SPY'))
     for year, summary in result.models.items():

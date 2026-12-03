@@ -36,7 +36,17 @@ cd stock-dashboard
 cp .env.example .env    # then fill in both values
 ```
 
-`.env` is git-ignored. Set both keys or neither; the server refuses to start with only one. Restart the server after editing `.env`.
+`.env` is git-ignored. Automatic and Alpaca modes require a complete key pair when any Alpaca credential is set. Explicit Yahoo mode skips Alpaca configuration. Restart the server after editing `.env`.
+
+### API and data sources
+
+| Caller | Interface | Owner and purpose |
+| --- | --- | --- |
+| Dashboard browser | `GET /api/instruments`, `POST /api/instruments` | This project's local Python server returns or adds a ticker. |
+| Dashboard browser | `GET /api/forecast?symbol=AAPL`, `POST /api/refresh` | This project's local Python server returns a next-session forecast or requests fresh bars. |
+| Dashboard browser | `GET /static/history/{backtest,quotes,models}.json` | This project's local Python server provides the precomputed Kaggle backtest. |
+| Python Yahoo adapter | `GET https://query1.finance.yahoo.com/v8/finance/chart/{symbol}` | Yahoo Finance chart endpoint for daily U.S. stock and ETF bars. Yahoo is the default without Alpaca credentials. |
+| Python Alpaca adapter | `GET https://data.alpaca.markets/v2/stocks/bars` | Alpaca Market Data API for daily stock bars using the SIP feed and a configured Alpaca key pair. |
 
 ### Historical data
 
@@ -136,18 +146,18 @@ flowchart TD
 2. `TradingCalendar` gives the latest completed session: NYSE close plus 20 minutes.
 3. If a sync is due (forced, or the last one is 5+ minutes old with no failure in the last 5 minutes), the provider fetches about two years of bars. Only completed sessions are saved. `MarketStore` raises the data revision only if a bar was new or changed.
 4. If the fetch fails but cached bars exist, the cached forecast is returned and marked `cached` or `delayed`.
-5. The service reads the latest 505 bars. If the `(revision, latest session)` pair has no cached model, it checks that the last 23 sessions match the NYSE calendar, then fits a 200-tree forest.
+5. The service reads the latest 505 bars. If the `(revision, latest session)` pair has no cached model, it checks that the last 23 sessions match the NYSE calendar. It aligns the rest of the training history to the same calendar, discards rows whose features or target cross missing bars, and fits a 200-tree forest if enough rows remain.
 6. The handler returns the forecast, prices and freshness as JSON. Errors become `{"error": code}` with the matching HTTP status.
 
 ### Historical (static) data
 
 The History view reads three pre-built JSON files instead of calling the API. `HistoryBuilder` keeps them up to date on a background thread at startup, so the server answers requests right away:
 
-1. **Check.** `HistoryBuilder.fingerprint()` hashes the six Kaggle files, `backtest.py`, `prediction.py`, the forecaster's settings, the symbols, the years and the scikit-learn, pandas and NumPy versions. If it matches `manifest.json`, nothing runs.
+1. **Check.** `HistoryBuilder.fingerprint()` hashes the six Kaggle files, `backtest.py`, `prediction.py`, the forecaster's settings, the symbols, the years and the scikit-learn, pandas and NumPy versions. A matching manifest and a complete set of history files skip regeneration.
 2. **Load and clean.** `HistoricalDataset` reads each file with pandas, sorts by date, drops repeated dates and rows with impossible prices. Zero-volume rows are kept, because volume is not a model input and dropping them would leave gaps in the rolling windows.
 3. **Evaluate.** `Backtester` builds features on the full history, labels each row with the session it predicts, and for each of 2015, 2016 and 2017 trains on every earlier day from 2010 (an expanding walk-forward), then predicts that year. Each row keeps the actual range, the forest's forecast and two baselines: the 5-day average and the previous day's range.
 4. **Write.** The results go to `app/static/history/` as `backtest.json` (per-day actuals and forecasts), `quotes.json` (prices for the candlestick chart) and `models.json` (training windows and the first three trees per year). Each file is written to a temporary name and moved into place; `manifest.json` is written last, so an interrupted build is redone on the next start.
-5. **Serve.** The page fetches the three files from `/static/history/` and computes MAE, RMSE and the rolling error charts in the browser. While a first build is still running, those URLs return 503 with `Retry-After`, and the page retries.
+5. **Serve.** The page fetches the three files from `/static/history/` and computes MAE, RMSE and the rolling error charts in the browser. The browser loads history when selected and retries while a first build is running. The live view initializes independently of history.
 
 The Kaggle files and the generated files are both committed, so a fresh clone can serve the History view immediately and rebuild it from source. If the Kaggle files are ever missing, the existing generated files are kept as they are.
 

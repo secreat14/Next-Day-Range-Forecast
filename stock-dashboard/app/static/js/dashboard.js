@@ -1,6 +1,6 @@
 'use strict';
 
-// Loads the History view's data files, then starts the page.
+// History files load when the History tab is selected.
 // The server writes them in the background; 503 means they are still being built.
 async function loadHistory() {
   for (;;) {
@@ -11,17 +11,23 @@ async function loadHistory() {
   }
 }
 
-loadHistory().then(([data, quotes, historicalModels]) => {
+function startDashboard() {
     const hasLocalAPI = location.protocol === 'http:' || location.protocol === 'https:';
-    const dates = data.dates.map(date => ({ text: date, time: Date.parse(date) }));
     const years = ['2015', '2016', '2017'];
-    const symbols = Object.keys(data.symbols);
+    let data = null;
+    let quotes;
+    let historicalModels;
+    let dates = [];
+    let symbols = [];
+    let monthsByYear;
+    let historyPending = false;
     const instrumentNames = {
       'zh-CN': { AAPL: '苹果公司', MSFT: '微软', AMZN: '亚马逊', SPY: '标普 500 ETF', QQQ: '纳斯达克 100 ETF', IWM: '罗素 2000 ETF' },
       en: { AAPL: 'Apple', MSFT: 'Microsoft', AMZN: 'Amazon', SPY: 'S&P 500 ETF', QQQ: 'Nasdaq-100 ETF', IWM: 'Russell 2000 ETF' },
     };
     const strings = {
       'zh-CN': {
+        historyLoading: '正在加载历史回测…', historyUnavailable: '历史回测暂不可用。再次点击「历史回测」重试。',
         open: '开盘', high: '最高', low: '最低', close: '收盘', volume: '成交量',
         actual: '实际值', forest: '随机森林', fiveDay: '5 日平均振幅', priorDay: '上一日振幅',
         shares: ' 股', points: ' 个百分点', baselineComparison: ' 相对 5 日基线',
@@ -58,6 +64,7 @@ loadHistory().then(([data, quotes, historicalModels]) => {
         features: { range1: '最近一日振幅', range5: '5 日平均振幅', range22: '22 日平均振幅' },
       },
       en: {
+        historyLoading: 'Loading the historical backtest…', historyUnavailable: 'History is unavailable. Select Historical backtest again to retry.',
         open: 'Open', high: 'High', low: 'Low', close: 'Close', volume: 'Volume',
         actual: 'Actual', forest: 'Random forest', fiveDay: '5-day average range', priorDay: 'Previous-day range',
         shares: ' shares', points: ' pp', baselineComparison: ' vs. 5-day baseline',
@@ -101,16 +108,12 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       if (language === 'zh-CN') return Number(month) + ' 月';
       return englishMonth.format(new Date(Date.UTC(2000, Number(month) - 1, 1)));
     }
-    const monthsByYear = Object.fromEntries(years.map(year => [
-      year,
-      [...new Set(dates.filter(date => date.text.startsWith(year)).map(date => date.text.slice(5, 7)))],
-    ]));
     const state = {
       view: hasLocalAPI ? 'live' : 'history', liveSymbol: 'AAPL', symbol: 'AAPL',
       year: '2017', month: 'all', range: 'calendar', metric: 'mae',
     };
     const live = {
-      catalog: symbols.map(symbol => ({symbol, name: instrumentNames.en[symbol]})),
+      catalog: Object.entries(instrumentNames.en).map(([symbol, name]) => ({symbol, name})),
       results: new Map(), request: 0, pending: null, error: null, adding: false, catalogMessage: null,
     };
     const models = [
@@ -1160,15 +1163,43 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       renderModel('live', model, featureSummary, model && symbol + ':' + result.dataRevision);
     }
 
+    async function prepareHistory() {
+      if (data || historyPending) return;
+      historyPending = true;
+      render();
+      try {
+        const [loadedData, loadedQuotes, loadedModels] = await loadHistory();
+        dates = loadedData.dates.map(date => ({text: date, time: Date.parse(date)}));
+        symbols = Object.keys(loadedData.symbols);
+        monthsByYear = Object.fromEntries(years.map(year => [
+          year,
+          [...new Set(dates.filter(date => date.text.startsWith(year)).map(date => date.text.slice(5, 7)))],
+        ]));
+        quotes = loadedQuotes;
+        historicalModels = loadedModels;
+        data = loadedData;
+      } catch (error) {
+        console.error(error);
+      } finally {
+        historyPending = false;
+        render();
+      }
+    }
+
     function render() {
       const showLive = state.view === 'live';
+      const showHistory = !showLive && Boolean(data);
       for (const button of views) button.setAttribute('aria-pressed', button.dataset.view === state.view);
-      for (const id of ['history-view','history-filters','history-period']) document.getElementById(id).hidden = showLive;
+      for (const id of ['history-view','history-filters','history-period']) document.getElementById(id).hidden = !showHistory;
+      document.querySelector('.filters').hidden = !showLive && !showHistory;
       document.getElementById('live-view').hidden = !showLive;
-      renderSymbols();
+      const historyStatus = document.getElementById('history-status');
+      historyStatus.hidden = showLive || showHistory;
+      historyStatus.textContent = historyPending ? strings[language].historyLoading : strings[language].historyUnavailable;
+      if (showLive || showHistory) renderSymbols();
       renderCatalogStatus();
       if (showLive) renderLive();
-      else renderHistory();
+      if (showHistory) renderHistory();
     }
 
     function applyLanguage(next, remember = false) {
@@ -1206,6 +1237,7 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       live.catalogMessage = null;
       render();
       if (state.view === 'live') refreshLive();
+      else prepareHistory();
     }));
     languageButtons.forEach(button => button.addEventListener('click', () => {
       if (button.dataset.language !== language) applyLanguage(button.dataset.language, true);
@@ -1241,8 +1273,9 @@ loadHistory().then(([data, quotes, historicalModels]) => {
       window.setInterval(() => {
         if (state.view === 'live' && !document.hidden && !live.pending) refreshLive();
       }, 60_000);
+    } else {
+      prepareHistory();
     }
-}).catch(error => {
-  console.error(error);
-  document.body.insertAdjacentHTML('afterbegin', '<p role="alert" style="padding:16px">Historical data could not be loaded. Restart the server and reload the page.</p>');
-});
+}
+
+startDashboard();

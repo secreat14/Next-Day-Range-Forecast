@@ -166,6 +166,8 @@ class Settings:
         parser.add_argument('--port', type=int, default=18765)
         parser.add_argument('--provider', choices=('auto', 'yahoo', 'alpaca'), default='auto')
         arguments = parser.parse_args(argv)
+        if arguments.provider == 'yahoo':
+            return cls(port=arguments.port, provider='yahoo')
         cls.load_env_file(env_file or ROOT / '.env', environ)
         try:
             alpaca = cls.alpaca_from_env(environ)

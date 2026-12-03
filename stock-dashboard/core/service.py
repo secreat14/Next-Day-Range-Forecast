@@ -244,7 +244,8 @@ class ForecastService:
             if recent != self.calendar.recent_sessions(bars[-1].session, len(recent)):
                 model, reason = None, 'missing_sessions'
             else:
-                model = self.forecaster.forecast(bars)
+                sessions = self.calendar.sessions_between(bars[0].session, bars[-1].session)
+                model = self.forecaster.forecast(bars, sessions=sessions)
                 reason = None if model is not None else 'insufficient_history'
             self._models[symbol] = (key, model, reason)
         _, model, reason = self._models[symbol]

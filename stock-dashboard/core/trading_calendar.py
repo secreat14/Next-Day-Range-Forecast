@@ -54,6 +54,11 @@ class TradingCalendar:
             end_date=session_date + timedelta(days=15),
         )
 
+    @lru_cache(maxsize=24)
+    def sessions_between(self, start: str, end: str) -> tuple[str, ...]:
+        """Return the NYSE sessions in an inclusive date range, oldest first."""
+        return tuple(self.calendar.valid_days(start, end).strftime('%Y-%m-%d'))
+
     def completed_session(self, now: datetime) -> str:
         """Return the latest session whose close plus 20 minutes has passed.
 

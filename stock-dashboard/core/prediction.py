@@ -257,11 +257,13 @@ class NextSessionForecaster:
             results.append({'index': index, 'nodes': nodes})
         return results
 
-    def forecast(self, bars: Sequence[Bar]) -> Forecast | None:
+    def forecast(self, bars: Sequence[Bar], *, sessions: Sequence[str] | None = None) -> Forecast | None:
         """Train on the given history and predict the session after the last bar.
 
         Args:
             bars: Completed bars in ascending session order, about two years.
+            sessions: Expected calendar sessions. Missing bars are left empty so
+                rolling features and targets that cross a gap are excluded.
 
         Returns:
             The forecast with its inputs, training window and first trees, or
@@ -273,6 +275,8 @@ class NextSessionForecaster:
             1.87
         """
         prices = self.prices_from_bars(bars)
+        if sessions is not None:
+            prices = prices.reindex(sessions)
         table = self.training_table(prices)
         if len(table) < self.min_rows:
             return None
