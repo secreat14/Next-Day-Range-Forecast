@@ -62,6 +62,9 @@ function startDashboard() {
         historicalTree: year => '显示所选区间末日使用的 ' + year + ' 年模型。',
         modelSummary: model => model.estimators + ' 棵树 · 训练样本 ' + model.trainingRows.toLocaleString('zh-CN') + ' 条 · ' + model.trainingStart + ' 至 ' + model.trainingEnd,
         features: { range1: '最近一日振幅', range5: '5 日平均振幅', range22: '22 日平均振幅' },
+        residual: '残差 (预测−实际)', absError: '绝对误差', deltaRange: '振幅变化 ΔR', count: '交易日数', binRange: '误差区间', residualSeries: '随机森林残差',
+        residualSummary: (mean, within) => '均值偏差 ' + (mean >= 0 ? '+' : '') + mean.toFixed(3) + ' pp · ' + within.toFixed(1) + '% 样本误差在 ±0.50 pp 内',
+        tableInfo: (total, shown) => '共 ' + total + ' 条回测记录，当前显示第 ' + shown + ' 条 · 点击表头排序',
       },
       en: {
         historyLoading: 'Loading the historical backtest…', historyUnavailable: 'History is unavailable. Select Historical backtest again to retry.',
@@ -99,6 +102,9 @@ function startDashboard() {
         historicalTree: year => 'Showing the ' + year + ' model used on the last day of the selected period.',
         modelSummary: model => model.estimators + ' trees · ' + model.trainingRows.toLocaleString('en') + ' training samples · ' + model.trainingStart + ' to ' + model.trainingEnd,
         features: { range1: 'Most recent daily range', range5: '5-day average range', range22: '22-day average range' },
+        residual: 'Residual (Pred−Act)', absError: 'Abs error', deltaRange: 'Range change ΔR', count: 'Sessions', binRange: 'Residual bin', residualSeries: 'RF residual',
+        residualSummary: (mean, within) => 'Mean bias ' + (mean >= 0 ? '+' : '') + mean.toFixed(3) + ' pp · ' + within.toFixed(1) + '% within ±0.50 pp',
+        tableInfo: (total, shown) => total + ' observations · showing ' + shown + ' · click headers to sort',
       },
     };
     const englishMonth = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
@@ -661,6 +667,373 @@ function startDashboard() {
     const forecastPlot = new TimePlot('forecast-plot', plotOptions.forecast);
     const errorPlot = new TimePlot('error-plot', plotOptions.error);
 
+    class ScatterPlot {
+      constructor(id, options) {
+        this.host = document.getElementById(id);
+        this.canvas = this.host.querySelector('canvas');
+        this.tooltip = this.host.querySelector('.tooltip');
+        this.context = this.canvas.getContext('2d');
+        this.options = options;
+        this.points = [];
+        this.active = null;
+        this.observer = new ResizeObserver(() => this.draw());
+        this.observer.observe(this.host);
+        this.canvas.addEventListener('pointermove', event => this.move(event));
+        this.canvas.addEventListener('pointerdown', event => this.move(event));
+        this.canvas.addEventListener('pointerleave', event => {
+          if (event.pointerType !== 'touch') this.highlight(null);
+        });
+        this.canvas.addEventListener('blur', () => this.highlight(null));
+        this.canvas.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key) || !this.points.length) return;
+          event.preventDefault();
+          if (event.key === 'Escape') { this.highlight(null); return; }
+          const direction = event.key === 'ArrowLeft' ? -1 : 1;
+          const next = this.active === null ? 0 : this.active + direction;
+          this.highlight(Math.max(0, Math.min(this.points.length - 1, next)));
+        });
+      }
+
+      setPoints(points) {
+        this.points = points;
+        this.active = null;
+        this.tooltip.hidden = true;
+        this.draw();
+      }
+
+      move(event) {
+        if (!this.geometry || !this.points.length) return;
+        const rect = this.canvas.getBoundingClientRect();
+        const mx = event.clientX - rect.left;
+        const my = event.clientY - rect.top;
+        const { left, right, top, bottom, mapX, mapY } = this.geometry;
+        if (mx < left || mx > right || my < top || my > bottom) { this.highlight(null); return; }
+        let best = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < this.points.length; i++) {
+          const dx = mapX(this.points[i].x) - mx;
+          const dy = mapY(this.points[i].y) - my;
+          const d = dx * dx + dy * dy;
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+        this.highlight(bestDist <= 625 ? best : null);
+      }
+
+      highlight(index) {
+        if (this.active === index) return;
+        this.active = index;
+        this.draw();
+        this.tooltip.hidden = index === null;
+        if (index === null || !this.geometry) return;
+        const p = this.points[index];
+        const heading = document.createElement('strong');
+        heading.textContent = p.date;
+        this.tooltip.replaceChildren(heading);
+        for (const [label, val] of this.options.tooltipRows(p)) {
+          const line = document.createElement('span');
+          const b = document.createElement('b');
+          b.textContent = val;
+          line.append(label, b);
+          this.tooltip.append(line);
+        }
+        const px = this.geometry.mapX(p.x) + 10;
+        const py = Math.max(8, Math.min(this.host.clientHeight - 90, this.geometry.mapY(p.y) - 18));
+        this.tooltip.style.left = Math.max(2, Math.min(this.host.clientWidth - this.tooltip.offsetWidth - 2, px)) + 'px';
+        this.tooltip.style.top = py + 'px';
+      }
+
+      draw() {
+        const width = this.host.clientWidth;
+        const height = this.host.clientHeight;
+        if (!this.points.length || width < 40 || height < 40) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (this.canvas.width !== Math.round(width * dpr) || this.canvas.height !== Math.round(height * dpr)) {
+          this.canvas.width = Math.round(width * dpr);
+          this.canvas.height = Math.round(height * dpr);
+        }
+        const ctx = this.context;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        const left = 44;
+        const right = width - 14;
+        const top = 12;
+        const bottom = height - 28;
+        const rawMax = Math.max(...this.points.flatMap(p => [p.x, p.y]), 0.5);
+        const tick = niceStep(rawMax / 4);
+        const ceiling = Math.ceil(rawMax / tick) * tick;
+        const mapX = v => left + (right - left) * v / ceiling;
+        const mapY = v => bottom - (bottom - top) * v / ceiling;
+        this.geometry = { left, right, top, bottom, mapX, mapY };
+
+        ctx.font = '11px ui-monospace, Menlo, monospace';
+        ctx.lineWidth = 1;
+        for (let step = 0; step <= Math.round(ceiling / tick); step++) {
+          const val = step * tick;
+          const yPos = Math.round(mapY(val)) + 0.5;
+          const xPos = Math.round(mapX(val)) + 0.5;
+          ctx.strokeStyle = step === 0 ? color.border : color.grid;
+          ctx.beginPath(); ctx.moveTo(left, yPos); ctx.lineTo(right, yPos); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(xPos, top); ctx.lineTo(xPos, bottom); ctx.stroke();
+          ctx.fillStyle = color.muted;
+          ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(val === 0 ? '0' : Number(val.toFixed(2)) + '%', left - 6, yPos);
+          ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          if (step > 0) ctx.fillText(Number(val.toFixed(2)) + '%', xPos, bottom + 7);
+        }
+        ctx.strokeStyle = color.muted;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(mapX(0), mapY(0)); ctx.lineTo(mapX(ceiling), mapY(ceiling)); ctx.stroke();
+        if (this.options.medians) {
+          const xs = [...this.points.map(p => p.x)].sort((a, b) => a - b);
+          const ys = [...this.points.map(p => p.y)].sort((a, b) => a - b);
+          const mx = xs[Math.floor(xs.length / 2)];
+          const my = ys[Math.floor(ys.length / 2)];
+          ctx.strokeStyle = color.actual;
+          ctx.beginPath();
+          ctx.moveTo(mapX(mx), top); ctx.lineTo(mapX(mx), bottom);
+          ctx.moveTo(left, mapY(my)); ctx.lineTo(right, mapY(my));
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        for (let i = 0; i < this.points.length; i++) {
+          const p = this.points[i];
+          const isAct = i === this.active;
+          ctx.beginPath();
+          ctx.arc(mapX(p.x), mapY(p.y), isAct ? 5.5 : 3.1, 0, 2 * Math.PI);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = isAct ? 1 : 0.72;
+          ctx.fill();
+          if (isAct) {
+            ctx.lineWidth = 1.5; ctx.strokeStyle = '#edf5f7'; ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    class HistogramPlot {
+      constructor(id) {
+        this.host = document.getElementById(id);
+        this.canvas = this.host.querySelector('canvas');
+        this.tooltip = this.host.querySelector('.tooltip');
+        this.context = this.canvas.getContext('2d');
+        this.bins = [];
+        this.active = null;
+        this.observer = new ResizeObserver(() => this.draw());
+        this.observer.observe(this.host);
+        this.canvas.addEventListener('pointermove', event => this.move(event));
+        this.canvas.addEventListener('pointerdown', event => this.move(event));
+        this.canvas.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') this.highlight(null); });
+        this.canvas.addEventListener('blur', () => this.highlight(null));
+        this.canvas.addEventListener('keydown', event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Escape'].includes(event.key) || !this.bins.length) return;
+          event.preventDefault();
+          if (event.key === 'Escape') { this.highlight(null); return; }
+          const dir = event.key === 'ArrowLeft' ? -1 : 1;
+          const next = this.active === null ? 0 : this.active + dir;
+          this.highlight(Math.max(0, Math.min(this.bins.length - 1, next)));
+        });
+      }
+
+      setValues(values) {
+        const maxAbs = Math.max(...values.map(v => Math.abs(v)), 0.5);
+        const bound = Math.ceil(maxAbs * 4) / 4;
+        const numBins = 16;
+        const step = (2 * bound) / numBins;
+        this.bins = Array.from({ length: numBins }, (_, i) => ({ low: -bound + i * step, high: -bound + (i + 1) * step, count: 0 }));
+        for (const v of values) {
+          const idx = Math.max(0, Math.min(numBins - 1, Math.floor((v + bound) / step)));
+          this.bins[idx].count++;
+        }
+        this.total = values.length;
+        this.bound = bound;
+        this.active = null;
+        this.tooltip.hidden = true;
+        this.draw();
+      }
+
+      move(event) {
+        if (!this.geometry || !this.bins.length) return;
+        const mx = event.clientX - this.canvas.getBoundingClientRect().left;
+        const { left, right } = this.geometry;
+        if (mx < left || mx > right) { this.highlight(null); return; }
+        const idx = Math.max(0, Math.min(this.bins.length - 1, Math.floor((mx - left) / (right - left) * this.bins.length)));
+        this.highlight(idx);
+      }
+
+      highlight(index) {
+        if (this.active === index) return;
+        this.active = index;
+        this.draw();
+        this.tooltip.hidden = index === null;
+        if (index === null || !this.geometry) return;
+        const bin = this.bins[index];
+        const labels = strings[language];
+        const heading = document.createElement('strong');
+        heading.textContent = (bin.low >= 0 ? '+' : '') + bin.low.toFixed(2) + ' to ' + (bin.high >= 0 ? '+' : '') + bin.high.toFixed(2) + ' pp';
+        const line = document.createElement('span');
+        const b = document.createElement('b');
+        b.textContent = bin.count + ' (' + (100 * bin.count / Math.max(1, this.total)).toFixed(1) + '%)';
+        line.append(labels.count, b);
+        this.tooltip.replaceChildren(heading, line);
+        const barX = this.geometry.left + (index + 0.5) * (this.geometry.right - this.geometry.left) / this.bins.length;
+        this.tooltip.style.left = Math.max(2, Math.min(this.host.clientWidth - this.tooltip.offsetWidth - 2, barX + 10)) + 'px';
+        this.tooltip.style.top = '12px';
+      }
+
+      draw() {
+        const width = this.host.clientWidth;
+        const height = this.host.clientHeight;
+        if (!this.bins.length || width < 40 || height < 40) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (this.canvas.width !== Math.round(width * dpr) || this.canvas.height !== Math.round(height * dpr)) {
+          this.canvas.width = Math.round(width * dpr);
+          this.canvas.height = Math.round(height * dpr);
+        }
+        const ctx = this.context;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        const left = 36, right = width - 12, top = 12, bottom = height - 26;
+        this.geometry = { left, right };
+        const peak = Math.max(...this.bins.map(b => b.count), 1);
+        const tick = Math.max(1, Math.ceil(peak / 4));
+        const ceiling = Math.ceil(peak / tick) * tick;
+        const mapY = c => bottom - (bottom - top) * c / ceiling;
+        ctx.font = '11px ui-monospace, Menlo, monospace';
+        ctx.lineWidth = 1;
+        for (let v = 0; v <= ceiling; v += tick) {
+          const yPos = Math.round(mapY(v)) + 0.5;
+          ctx.strokeStyle = v === 0 ? color.border : color.grid;
+          ctx.beginPath(); ctx.moveTo(left, yPos); ctx.lineTo(right, yPos); ctx.stroke();
+          ctx.fillStyle = color.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+          ctx.fillText(String(v), left - 6, yPos);
+        }
+        const barW = (right - left) / this.bins.length;
+        this.bins.forEach((bin, i) => {
+          const x = left + i * barW + 1.5;
+          const w = Math.max(2, barW - 3);
+          const h = bottom - mapY(bin.count);
+          ctx.fillStyle = i === this.active ? color['accent-dark'] || '#a0f7e5' : (Math.abs((bin.low + bin.high) / 2) <= 0.5 ? color.accent : color.actual);
+          ctx.globalAlpha = i === this.active ? 1 : 0.78;
+          ctx.fillRect(x, mapY(bin.count), w, h);
+        });
+        ctx.globalAlpha = 1;
+        const zeroX = Math.round((left + right) / 2) + 0.5;
+        ctx.strokeStyle = color.muted; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(zeroX, top); ctx.lineTo(zeroX, bottom); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = color.muted; ctx.textBaseline = 'top';
+        ctx.textAlign = 'left'; ctx.fillText('-' + this.bound.toFixed(2), left, bottom + 7);
+        ctx.textAlign = 'center'; ctx.fillText('0 pp', zeroX, bottom + 7);
+        ctx.textAlign = 'right'; ctx.fillText('+' + this.bound.toFixed(2), right, bottom + 7);
+      }
+    }
+
+    const calibrationPlot = new ScatterPlot('calibration-plot', {
+      tooltipRows: p => {
+        const l = strings[language];
+        return [
+          [l.actual, p.x.toFixed(2) + '%'],
+          [l.forest, p.y.toFixed(2) + '%'],
+          [l.residual, (p.y - p.x >= 0 ? '+' : '') + (p.y - p.x).toFixed(3) + ' pp'],
+        ];
+      },
+    });
+    const phasePlot = new ScatterPlot('phase-plot', {
+      medians: true,
+      tooltipRows: p => {
+        const l = strings[language];
+        return [
+          [l.priorDay, p.x.toFixed(2) + '%'],
+          [l.actual, p.y.toFixed(2) + '%'],
+          [l.deltaRange, (p.y - p.x >= 0 ? '+' : '') + (p.y - p.x).toFixed(3) + ' pp'],
+        ];
+      },
+    });
+    const residualPlot = new HistogramPlot('residual-plot');
+
+    const tableState = { sortKey: 'date', sortDir: 'desc', page: 0, pageSize: 12, records: [] };
+
+    function describeArray(values) {
+      const sorted = [...values].sort((a, b) => a - b);
+      const n = sorted.length;
+      const mean = sorted.reduce((s, v) => s + v, 0) / n;
+      const variance = sorted.reduce((s, v) => s + (v - mean) ** 2, 0) / Math.max(1, n - 1);
+      const mid = Math.floor(n / 2);
+      const median = n % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      return { count: n, mean, std: Math.sqrt(variance), min: sorted[0], median, max: sorted[n - 1] };
+    }
+
+    function renderSummaryTable(visible) {
+      const labels = strings[language];
+      const seriesDefs = [
+        { name: labels.actual, vals: visible.map(r => r[0]), idx: null },
+        { name: labels.forest, vals: visible.map(r => r[1]), idx: 1 },
+        { name: labels.fiveDay, vals: visible.map(r => r[2]), idx: 2 },
+        { name: labels.priorDay, vals: visible.map(r => r[3]), idx: 3 },
+        { name: labels.residualSeries, vals: visible.map(r => r[1] - r[0]), idx: null },
+      ];
+      const tbody = document.getElementById('summary-table-body');
+      tbody.replaceChildren();
+      for (const item of seriesDefs) {
+        const d = describeArray(item.vals);
+        const err = item.idx !== null ? errors(visible, item.idx) : null;
+        const tr = document.createElement('tr');
+        const cells = [
+          item.name, d.count.toLocaleString(language), d.mean.toFixed(3), d.std.toFixed(3),
+          d.min.toFixed(3), d.median.toFixed(3), d.max.toFixed(3),
+          err ? err.mae.toFixed(3) : '—', err ? err.rmse.toFixed(3) : '—',
+        ];
+        cells.forEach((text, i) => {
+          const td = document.createElement(i === 0 ? 'th' : 'td');
+          if (i === 0) td.scope = 'row'; else td.className = 'num';
+          td.textContent = text;
+          tr.append(td);
+        });
+        tbody.append(tr);
+      }
+    }
+
+    function renderDailyTable() {
+      const labels = strings[language];
+      const { sortKey, sortDir, page, pageSize, records } = tableState;
+      const sorted = [...records].sort((a, b) => {
+        const av = a[sortKey], bv = b[sortKey];
+        const cmp = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+      const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+      const safePage = Math.min(page, totalPages - 1);
+      tableState.page = safePage;
+      const start = safePage * pageSize;
+      const slice = sorted.slice(start, start + pageSize);
+      const tbody = document.getElementById('daily-table-body');
+      tbody.replaceChildren();
+      for (const rec of slice) {
+        const tr = document.createElement('tr');
+        const vals = [
+          rec.date, rec.close.toFixed(2), rec.actual.toFixed(2),
+          rec.forest.toFixed(2), rec.fiveDay.toFixed(2), rec.priorDay.toFixed(2), rec.absError.toFixed(3),
+        ];
+        vals.forEach((text, i) => {
+          const td = document.createElement('td');
+          if (i > 0) td.className = 'num';
+          if (i === 6) td.classList.add(rec.absError > 0.75 ? 'err-high' : 'err-low');
+          td.textContent = text;
+          tr.append(td);
+        });
+        tbody.append(tr);
+      }
+      document.getElementById('table-page-label').textContent = (safePage + 1) + ' / ' + totalPages;
+      document.getElementById('table-prev').disabled = safePage === 0;
+      document.getElementById('table-next').disabled = safePage >= totalPages - 1;
+      document.getElementById('daily-table-info').textContent = labels.tableInfo(sorted.length, (start + 1) + '–' + (start + slice.length));
+      document.querySelectorAll('#daily-table .sort-btn').forEach(btn => {
+        btn.dataset.dir = btn.dataset.sort === sortKey ? sortDir : '';
+      });
+    }
+
     function selection() {
       const rows = data.symbols[state.symbol];
       const indices = rangeIndices();
@@ -699,6 +1072,31 @@ function startDashboard() {
       const rollingBase = rollingErrors(rows, 2);
       errorPlot.setPoints(indices.map(index => ({ date: dates[index], values: [rollingModel[index], rollingBase[index]] })));
       renderBars(visible);
+
+      calibrationPlot.setPoints(indices.map(index => {
+        const [actual, forest] = rows[index];
+        const err = Math.abs(forest - actual);
+        return { date: dates[index].text, x: actual, y: forest, color: err > 0.75 ? color.down : err < 0.35 ? color.accent : color.actual };
+      }));
+      phasePlot.setPoints(indices.map(index => {
+        const [actual, forest, , priorDay] = rows[index];
+        const err = Math.abs(forest - actual);
+        return { date: dates[index].text, x: priorDay, y: actual, color: err > 0.75 ? color.down : color.accent };
+      }));
+      const residuals = visible.map(row => row[1] - row[0]);
+      residualPlot.setValues(residuals);
+      const meanBias = residuals.reduce((s, v) => s + v, 0) / residuals.length;
+      const withinHalf = 100 * residuals.filter(v => Math.abs(v) <= 0.5).length / residuals.length;
+      document.getElementById('residual-summary').textContent = labels.residualSummary(meanBias, withinHalf);
+
+      renderSummaryTable(visible);
+      tableState.records = indices.map(index => {
+        const [actual, forest, fiveDay, priorDay] = rows[index];
+        return { date: dates[index].text, close: quotes[state.symbol][index][3], actual, forest, fiveDay, priorDay, absError: Math.abs(forest - actual) };
+      });
+      tableState.page = 0;
+      renderDailyTable();
+
       const modelYear = dates[indices.at(-1)].text.slice(0, 4);
       renderModel('history', historicalModels[state.symbol][modelYear], labels.historicalTree(modelYear));
     }
@@ -1261,6 +1659,25 @@ function startDashboard() {
       metricButtons.forEach(item => item.setAttribute('aria-pressed', item === button));
       renderBars(selection().visible);
     }));
+    document.querySelectorAll('#daily-table .sort-btn').forEach(btn => btn.addEventListener('click', () => {
+      const key = btn.dataset.sort;
+      if (tableState.sortKey === key) tableState.sortDir = tableState.sortDir === 'asc' ? 'desc' : 'asc';
+      else { tableState.sortKey = key; tableState.sortDir = key === 'date' ? 'desc' : 'desc'; }
+      tableState.page = 0;
+      renderDailyTable();
+    }));
+    document.getElementById('table-prev').addEventListener('click', () => { tableState.page = Math.max(0, tableState.page - 1); renderDailyTable(); });
+    document.getElementById('table-next').addEventListener('click', () => { tableState.page++; renderDailyTable(); });
+    document.getElementById('export-csv').addEventListener('click', () => {
+      const header = ['Date', 'Close', 'Actual_Pct', 'Forest_Pct', 'FiveDay_Avg_Pct', 'PriorDay_Pct', 'AbsError_pp'];
+      const lines = [header.join(','), ...tableState.records.map(r => [r.date, r.close, r.actual, r.forest, r.fiveDay, r.priorDay, r.absError.toFixed(6)].join(','))];
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = state.symbol + '_backtest_' + state.year + '.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
 
     let startingLanguage = 'en';
     try {

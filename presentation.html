@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CS5130 Final Project — Next-Day Range Forecast</title>
+  <style>
+    :root {
+      --bg: #050607;
+      --surface: #0c1013;
+      --inset: #080c0f;
+      --ink: #edf5f7;
+      --muted: #9aadb7;
+      --border: #25323a;
+      --grid: #1b282f;
+      --accent: #56ebcc;
+      --accent-dark: #a0f7e5;
+      --accent-soft: #11302b;
+      --actual: #8ca6b7;
+      --up: #43e39c;
+      --down: #ff6c82;
+      --warn: #ffab96;
+      --purple: #b79df0;
+      --body: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font-family: var(--body); overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Top Floating Bar */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 22px; pointer-events: none;
+    }
+    .topbar > * { pointer-events: auto; }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
+    .lang-switch {
+      display: inline-flex; padding: 3px; border-radius: 7px;
+      background: rgba(12, 16, 19, 0.92); border: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .lang-btn, .ctrl-btn {
+      border: 0; border-radius: 5px; background: transparent;
+      color: var(--muted); font: 600 12px var(--mono);
+      padding: 5px 10px; cursor: pointer; transition: all .15s ease;
+    }
+    .lang-btn[data-lang="zh-CN"] { font-family: var(--body); }
+    .lang-btn:hover, .ctrl-btn:hover { color: var(--accent-dark); background: #152126; }
+    .lang-btn[aria-pressed="true"] {
+      color: var(--accent); background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px #275148;
+    }
+    .ctrl-btn {
+      background: rgba(12, 16, 19, 0.92); border: 1px solid var(--border);
+      padding: 6px 11px; color: var(--ink); font-family: var(--body);
+    }
+    .ctrl-btn.primary {
+      background: var(--accent-soft); color: var(--accent); border-color: #275148;
+    }
+    .slide-pill {
+      padding: 5px 10px; border-radius: 6px;
+      background: rgba(12, 16, 19, 0.88); border: 1px solid var(--border);
+      color: var(--muted); font: 600 12px var(--mono);
+    }
+    /* Progress Bar */
+    .progress-track {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 4px;
+      background: var(--grid); z-index: 40;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--up));
+      width: 0%; transition: width .25s ease;
+    }
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 14px; left: 22px; right: 22px; z-index: 35;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none;
+    }
+    .bottom-nav > * { pointer-events: auto; }
+    .nav-dots {
+      display: flex; gap: 6px; align-items: center;
+      padding: 6px 10px; border-radius: 999px;
+      background: rgba(12, 16, 19, 0.85); border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; border: 0; padding: 0;
+      background: #2b3c46; cursor: pointer; transition: all .2s ease;
+    }
+    .dot:hover { background: var(--actual); }
+    .dot[aria-current="true"] { width: 22px; border-radius: 4px; background: var(--accent); }
+    .nav-arrows { display: flex; gap: 8px; }
+
+    /* Deck & Slides */
+    .deck {
+      position: relative; width: 100%; height: 100%;
+    }
+    .slide {
+      position: absolute; inset: 0;
+      padding: 66px 56px 64px;
+      display: flex; flex-direction: column; justify-content: center;
+      opacity: 0; pointer-events: none; transform: translateX(28px);
+      transition: opacity .26s ease, transform .26s ease;
+      overflow-y: auto;
+    }
+    .slide.active {
+      opacity: 1; pointer-events: auto; transform: translateX(0);
+    }
+    .slide-inner {
+      width: min(1240px, 100%); margin: 0 auto;
+    }
+
+    /* Typography & Badges */
+    .kicker-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font: 650 11px var(--mono); letter-spacing: .02em;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid #275148;
+    }
+    .badge.time { background: #141c24; color: var(--actual); border-color: var(--border); }
+    .badge.speaker { background: #211a32; color: var(--purple); border-color: #4f3f72; }
+    h1 {
+      margin: 0; font-size: clamp(34px, 4.2vw, 56px); line-height: 1.1;
+      letter-spacing: -.04em; font-weight: 760;
+    }
+    h2 {
+      margin: 0 0 8px; font-size: clamp(24px, 2.7vw, 36px); line-height: 1.18;
+      letter-spacing: -.03em; font-weight: 720;
+    }
+    h3 { margin: 0 0 6px; font-size: 16px; font-weight: 680; color: var(--accent-dark); }
+    .subtitle {
+      margin: 0 0 20px; color: var(--muted); font-size: clamp(14px, 1.35vw, 17px); line-height: 1.5;
+    }
+    p { margin: 0; line-height: 1.55; }
+
+    /* Cards & Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .grid-asymmetric { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; min-width: 0;
+    }
+    .card.inset { background: var(--inset); }
+    .card.highlight {
+      background: linear-gradient(125deg, #0f2521, var(--surface) 62%);
+      border-color: #275148;
+    }
+    .kpi-value {
+      font: 760 clamp(26px, 2.8vw, 38px)/1.1 var(--mono); color: var(--accent);
+      letter-spacing: -.04em; margin: 6px 0 4px;
+    }
+    .kpi-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .kpi-note { color: var(--actual); font-size: 12px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 7px; color: var(--ink); font-size: 14px; }
+    ul.clean li { line-height: 1.48; }
+    ul.clean li span.muted { color: var(--muted); }
+    code {
+      font-family: var(--mono); font-size: 0.9em; padding: 2px 6px;
+      border-radius: 4px; background: #141e24; color: var(--accent-dark);
+    }
+    pre.code-block {
+      margin: 8px 0 0; padding: 13px 15px; border-radius: 8px;
+      background: var(--inset); border: 1px solid var(--grid);
+      font: 12px/1.55 var(--mono); color: #d8ecf0; overflow-x: auto;
+    }
+    .kw { color: #ff8ea1; }
+    .fn { color: var(--accent); }
+    .str { color: #b7f09d; }
+    .cm { color: #6e8694; }
+
+    /* Tables */
+    table.slide-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      font-variant-numeric: tabular-nums; margin-top: 6px;
+    }
+    table.slide-table th, table.slide-table td {
+      padding: 8px 10px; border-bottom: 1px solid var(--grid); text-align: left;
+    }
+    table.slide-table th { color: var(--muted); font-size: 11px; font-weight: 650; border-bottom-color: var(--border); }
+    table.slide-table th.num, table.slide-table td.num { text-align: right; font-family: var(--mono); }
+    table.slide-table tr.accent-row td { color: var(--accent-dark); font-weight: 650; background: rgba(17, 48, 43, 0.35); }
+    .good { color: var(--up); font-weight: 650; }
+    .warn { color: var(--warn); font-weight: 650; }
+
+    /* Chart Showcase Cards */
+    .viz-card {
+      display: flex; flex-direction: column; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 15px 16px;
+    }
+    .viz-svg-box {
+      background: var(--inset); border: 1px solid var(--grid);
+      border-radius: 8px; padding: 8px; height: 138px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .viz-svg-box svg { width: 100%; height: 100%; display: block; }
+    .viz-meta { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); }
+    .viz-meta strong { color: var(--ink); font-weight: 650; }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .mini-tag {
+      font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 4px;
+      background: #141e24; color: var(--accent-dark); border: 1px solid var(--grid);
+    }
+
+    /* Diagram Box */
+    .diagram-box {
+      background: var(--inset); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; overflow-x: auto;
+    }
+    .diagram-box svg { width: 100%; height: auto; display: block; }
+
+    /* Demo Steps */
+    .step-list { display: grid; gap: 10px; }
+    .step-item {
+      display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start;
+      padding: 11px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+    }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent); font: 700 14px var(--mono);
+      border: 1px solid #275148;
+    }
+    .launch-btn {
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      padding: 12px 18px; border-radius: 8px; font-weight: 700; font-size: 14px;
+      background: var(--accent); color: #05110e; transition: transform .15s ease, filter .15s ease;
+    }
+    .launch-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    /* Cover Specific */
+    .cover-hero {
+      padding: 34px 36px; border-radius: 16px;
+      background: radial-gradient(circle at 85% 15%, rgba(86, 235, 204, 0.14), transparent 45%),
+                  linear-gradient(135deg, #0d1d1b 0%, var(--surface) 55%);
+      border: 1px solid #24453f;
+    }
+    .cover-meta {
+      display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 22px;
+      padding-top: 18px; border-top: 1px solid var(--border); font-size: 14px; color: var(--muted);
+    }
+    .cover-meta b { color: var(--ink); }
+
+    /* Overview Modal */
+    .overview-modal {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(5, 6, 7, 0.92); backdrop-filter: blur(8px);
+      display: none; padding: 64px 40px 40px; overflow-y: auto;
+    }
+    .overview-modal.open { display: block; }
+    .overview-grid {
+      width: min(1160px, 100%); margin: 0 auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;
+    }
+    .overview-item {
+      text-align: left; padding: 14px 16px; border-radius: 10px; cursor: pointer;
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+      display: grid; gap: 5px; transition: border-color .15s ease;
+    }
+    .overview-item:hover, .overview-item[aria-current="true"] { border-color: var(--accent); background: #102022; }
+    .overview-item small { color: var(--accent); font: 650 11px var(--mono); }
+    .overview-item strong { font-size: 14px; }
+
+    @media (max-width: 960px) {
+      .slide { padding: 62px 24px 62px; }
+      .grid-2, .grid-3, .grid-4, .grid-asymmetric { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar: Left Language Toggle (Default EN) & Right Fullscreen / Overview -->
+  <header class="topbar">
+    <div class="top-left">
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button class="lang-btn" type="button" data-lang="zh-CN" aria-pressed="false">中文</button>
+      </div>
+      <span class="slide-pill" id="slide-counter">1 / 12</span>
+    </div>
+    <div class="top-right">
+      <button class="ctrl-btn" id="btn-overview" type="button" data-zh="目录 (G)">Overview (G)</button>
+      <button class="ctrl-btn primary" id="btn-fullscreen" type="button" data-zh="全屏 (F)">Fullscreen (F)</button>
+    </div>
+  </header>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide active" data-title-en="Title & Project Overview" data-title-zh="封面与项目概览">
+      <div class="slide-inner">
+        <div class="cover-hero">
+          <div class="kicker-row">
+            <span class="badge">CS5130 FINAL PROJECT · FALL 2026</span>
+            <span class="badge time" data-zh="15 分钟演讲 + 5 分钟问答">15 min Presentation + 5 min Q&amp;A</span>
+          </div>
+          <h1 data-zh="美股与 ETF 次日振幅预测看板">Next-Day Range Forecast Dashboard</h1>
+          <p class="subtitle" style="margin-top:12px; max-width:860px;" data-zh="基于面向对象架构、pandas 数据工程与随机森林的可交互金融波动率分析应用">
+            A modular Python &amp; interactive visualization application predicting next-session US stock and ETF price amplitude using Object-Oriented Design, pandas pipelines, and Random Forest regression.
+          </p>
+          <div class="grid-4" style="margin-top:22px;">
+            <div class="card inset">
+              <div class="kpi-label" data-zh="样本外回测预测">Out-of-Sample Forecasts</div>
+              <div class="kpi-value">4,332</div>
+              <div class="kpi-note" data-zh="3 只股票 + 3 只 ETF (2015–2017)">3 Stocks + 3 ETFs (2015–2017)</div>
+            </div>
+            <div class="card inset">
+              <div class="kpi-label" data-zh="交互图表与数据表">Visualizations &amp; Tables</div>
+              <div class="kpi-value">10</div>
+              <div class="kpi-note" data-zh="含 K 线、相图、热力图、决策树与表格">Candles, Phase Plots, Trees &amp; Tables</div>
+            </div>
+            <div class="card inset">
+              <div class="kpi-label" data-zh="Pytest 单元测试">Pytest Unit Tests</div>
+              <div class="kpi-value">90</div>
+              <div class="kpi-note" data-zh="覆盖 9 个核心模块与边界场景">9 Modules · Edge &amp; Error Cases</div>
+            </div>
+            <div class="card inset">
+              <div class="kpi-label" data-zh="RMSE 对比前日基线">RMSE vs. Prior-Day</div>
+              <div class="kpi-value">-14.3%</div>
+              <div class="kpi-note" data-zh="0.770 pp vs. 0.899 pp">0.770 pp vs. 0.899 pp</div>
+            </div>
+          </div>
+          <div class="cover-meta">
+            <div><span data-zh="团队成员：">Team:</span> <b>Tianyu Xiang &amp; Qizhuo Shen</b></div>
+            <div><span data-zh="技术栈：">Stack:</span> <b>Python 3.11+ · pandas · scikit-learn · SQLite · HTML5 Canvas</b></div>
+            <div><span data-zh="快捷键：">Shortcuts:</span> <code>←</code> <code>→</code> <span data-zh="翻页">Navigate</span> · <code>F</code> <span data-zh="全屏">Fullscreen</span> · <code>G</code> <span data-zh="目录">Grid</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEM & APPLICATION -->
+    <section class="slide" data-title-en="1. Problem & Application (2 min)" data-title-zh="1. 问题背景与应用目标 (2 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第一部分 · 问题与应用">SECTION 1 · PROBLEM &amp; APPLICATION</span>
+          <span class="badge time" data-zh="建议时长：2 分钟">Target: 2 min</span>
+          <span class="badge speaker" data-zh="主讲：Presenter A">Speaker: Presenter A</span>
+        </div>
+        <h2 data-zh="为什么预测「次日日内振幅」？">Why Forecast Next-Day Price Range?</h2>
+        <p class="subtitle" data-zh="日内振幅（Range）直接衡量短期波动风险，比单纯预测涨跌方向更具统计可预测性。">
+          Daily price amplitude measures short-term volatility risk and exhibits strong volatility clustering—making it far more structured than noisy price direction.
+        </p>
+        <div class="grid-3">
+          <div class="card highlight">
+            <h3 data-zh="核心预测目标">Prediction Target</h3>
+            <p style="font-family:var(--mono); font-size:14px; color:var(--accent-dark); margin:8px 0;">
+              Amplitude = 100 × (High − Low) / PrevClose
+            </p>
+            <p style="font-size:13.5px; color:var(--muted);" data-zh="以百分比表示次日最高价与最低价相对前收盘价的波动幅度，天然跨标的、跨价格量级可比。">
+              Expresses the next session's intraday swing as a percentage of prior close, enabling direct comparison across stocks and ETFs.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-zh="目标用户与场景">Intended Users &amp; Use Cases</h3>
+            <ul class="clean">
+              <li data-zh="量化与数据科学学习者：探索波动率聚集与模型可解释性。"><strong>Data Science Learners:</strong> Explore volatility clustering and inspect live decision trees.</li>
+              <li data-zh="个人投资者 / 风控分析：评估次日合理波动区间，辅助止损与仓位意识（不提供交易建议）。"><strong>Risk-Aware Analysts:</strong> Gauge expected next-day swing vs. naive 5-day averages (non-advisory).</li>
+              <li data-zh="课程评测视角：展示干净的分层 Python 工程、pandas 表格流水线与自动化测试。"><strong>Engineering Showcase:</strong> Clean OOP layering, pandas ETL, and reproducible backtesting.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3 data-zh="双视图一体化应用">Dual-View Local Web App</h3>
+            <ul class="clean">
+              <li data-zh="实时预测视图（Live Forecast）：对接 Yahoo Finance / Alpaca API，缓存至本机 SQLite，每分钟刷新，支持动态添加任意美股或 ETF 代码。"><strong>Live Forecast View:</strong> Pulls ~2 years of daily bars from Yahoo Finance or Alpaca into SQLite; supports adding any US ticker.</li>
+              <li data-zh="历史回测视图（Historical Backtest）：基于 Kaggle 数据集（2015–2017），逐年扩展窗口评估 6 只标的并与双基线对比。"><strong>Historical Backtest View:</strong> Expanding walk-forward evaluation (2015–2017) on 6 Kaggle tickers vs. 2 naive baselines.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: SYSTEM ARCHITECTURE -->
+    <section class="slide" data-title-en="2. Software Architecture (4 min)" data-title-zh="2. 软件架构与分层设计 (4 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第二部分 · 软件架构">SECTION 2 · SOFTWARE ARCHITECTURE</span>
+          <span class="badge time" data-zh="建议时长：4 分钟（共 2 页）">Target: 4 min (1/2)</span>
+          <span class="badge speaker" data-zh="主讲：Presenter A">Speaker: Presenter A</span>
+        </div>
+        <h2 data-zh="清晰的两层架构与依赖注入">Layered Architecture &amp; Dependency Injection</h2>
+        <p class="subtitle" data-zh="core/ 业务逻辑完全不依赖 app/ 网络层；server.py 作为组装根（Composition Root）统一注入所有对象。">
+          <code>core/</code> holds all domain logic and never imports <code>app/</code>; <code>server.py</code> acts as the composition root injecting shared dependencies once at startup.
+        </p>
+        <div class="diagram-box">
+          <svg viewBox="0 0 1120 340" role="img" aria-label="System Architecture Diagram">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#56ebcc"/>
+              </marker>
+              <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8ca6b7"/>
+              </marker>
+            </defs>
+            <!-- Layer Backgrounds -->
+            <rect x="14" y="14" width="215" height="312" rx="10" fill="#0d161b" stroke="#25323a"/>
+            <text x="30" y="38" fill="#56ebcc" font-size="12" font-family="monospace" font-weight="700">PRESENTATION LAYER</text>
+
+            <rect x="252" y="14" width="245" height="312" rx="10" fill="#0d161b" stroke="#25323a"/>
+            <text x="268" y="38" fill="#56ebcc" font-size="12" font-family="monospace" font-weight="700">app/ · WEB LAYER (STDLIB)</text>
+
+            <rect x="520" y="14" width="375" height="312" rx="10" fill="#0e1b1d" stroke="#275148"/>
+            <text x="536" y="38" fill="#56ebcc" font-size="12" font-family="monospace" font-weight="700">core/ · DOMAIN &amp; ML LOGIC</text>
+
+            <rect x="918" y="14" width="188" height="312" rx="10" fill="#0d161b" stroke="#25323a"/>
+            <text x="934" y="38" fill="#56ebcc" font-size="12" font-family="monospace" font-weight="700">DATA SOURCES</text>
+
+            <!-- Browser -->
+            <rect x="30" y="64" width="183" height="82" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="121" y="92" fill="#edf5f7" font-size="13" font-weight="700" text-anchor="middle">Browser Dashboard</text>
+            <text x="121" y="112" fill="#9aadb7" font-size="11" font-family="monospace" text-anchor="middle">index.html + dashboard.js</text>
+            <text x="121" y="130" fill="#56ebcc" font-size="10.5" text-anchor="middle">Canvas Charts · Tables · i18n</text>
+
+            <rect x="30" y="190" width="183" height="106" rx="8" fill="#111a20" stroke="#25323a" stroke-dasharray="4 3"/>
+            <text x="121" y="216" fill="#a0f7e5" font-size="12" font-weight="700" text-anchor="middle">server.py</text>
+            <text x="121" y="236" fill="#9aadb7" font-size="11" text-anchor="middle">Composition Root</text>
+            <text x="121" y="256" fill="#9aadb7" font-size="10.5" text-anchor="middle">Wires Settings, Store,</text>
+            <text x="121" y="272" fill="#9aadb7" font-size="10.5" text-anchor="middle">Provider &amp; Shared Model</text>
+
+            <!-- App Layer -->
+            <rect x="272" y="64" width="205" height="72" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="374" y="92" fill="#edf5f7" font-size="13" font-weight="700" text-anchor="middle">DashboardServer</text>
+            <text x="374" y="112" fill="#9aadb7" font-size="11" font-family="monospace" text-anchor="middle">ThreadingHTTPServer (127.0.0.1)</text>
+
+            <rect x="272" y="164" width="205" height="82" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="374" y="192" fill="#edf5f7" font-size="13" font-weight="700" text-anchor="middle">RequestHandler</text>
+            <text x="374" y="212" fill="#9aadb7" font-size="11" font-family="monospace" text-anchor="middle">/api/instruments · /api/forecast</text>
+            <text x="374" y="230" fill="#9aadb7" font-size="11" font-family="monospace" text-anchor="middle">/api/refresh · /static/ guard</text>
+
+            <!-- Core Layer -->
+            <rect x="538" y="62" width="162" height="58" rx="8" fill="#10352e" stroke="#3caa92"/>
+            <text x="619" y="86" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">ForecastService</text>
+            <text x="619" y="105" fill="#a0f7e5" font-size="10.5" text-anchor="middle">Sync policy · Locks · Cache</text>
+
+            <rect x="716" y="62" width="162" height="58" rx="8" fill="#10352e" stroke="#3caa92"/>
+            <text x="797" y="86" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">HistoryBuilder</text>
+            <text x="797" y="105" fill="#a0f7e5" font-size="10.5" text-anchor="middle">SHA-256 fingerprint · Atomic</text>
+
+            <rect x="538" y="144" width="340" height="56" rx="8" fill="#211a32" stroke="#7c669e"/>
+            <text x="708" y="168" fill="#edf5f7" font-size="13" font-weight="700" text-anchor="middle">NextSessionForecaster (Shared Instance)</text>
+            <text x="708" y="187" fill="#d7c4ff" font-size="11" font-family="monospace" text-anchor="middle">features() · training_table() · fit() · explain() · forecast()</text>
+
+            <rect x="538" y="224" width="106" height="82" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="591" y="249" fill="#edf5f7" font-size="11.5" font-weight="700" text-anchor="middle">PriceProvider</text>
+            <text x="591" y="267" fill="#9aadb7" font-size="10" text-anchor="middle">YahooFinance</text>
+            <text x="591" y="282" fill="#9aadb7" font-size="10" text-anchor="middle">AlpacaDaily</text>
+            <text x="591" y="297" fill="#56ebcc" font-size="9.5" text-anchor="middle">JsonHttpClient</text>
+
+            <rect x="655" y="224" width="106" height="82" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="708" y="253" fill="#edf5f7" font-size="11.5" font-weight="700" text-anchor="middle">MarketStore</text>
+            <text x="708" y="272" fill="#9aadb7" font-size="10" text-anchor="middle">&amp; Calendar</text>
+            <text x="708" y="290" fill="#56ebcc" font-size="9.5" text-anchor="middle">NYSE + SQLite</text>
+
+            <rect x="772" y="224" width="106" height="82" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="825" y="249" fill="#edf5f7" font-size="11.5" font-weight="700" text-anchor="middle">Backtester</text>
+            <text x="825" y="268" fill="#9aadb7" font-size="10" text-anchor="middle">HistoricalDataset</text>
+            <text x="825" y="286" fill="#56ebcc" font-size="9.5" text-anchor="middle">pandas ETL</text>
+
+            <!-- Data Sources -->
+            <rect x="934" y="64" width="156" height="58" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="1012" y="88" fill="#edf5f7" font-size="12" font-weight="700" text-anchor="middle">Yahoo / Alpaca</text>
+            <text x="1012" y="106" fill="#9aadb7" font-size="10.5" text-anchor="middle">Live Daily OHLCV</text>
+
+            <rect x="934" y="144" width="156" height="58" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="1012" y="168" fill="#edf5f7" font-size="12" font-weight="700" text-anchor="middle">Local SQLite</text>
+            <text x="1012" y="186" fill="#9aadb7" font-size="10.5" text-anchor="middle">data/.live/*.sqlite3</text>
+
+            <rect x="934" y="224" width="156" height="78" rx="8" fill="#132229" stroke="#385361"/>
+            <text x="1012" y="249" fill="#edf5f7" font-size="12" font-weight="700" text-anchor="middle">Kaggle &amp; Static JSON</text>
+            <text x="1012" y="268" fill="#9aadb7" font-size="10" text-anchor="middle">6 *.us.txt CSV files</text>
+            <text x="1012" y="284" fill="#56ebcc" font-size="10" text-anchor="middle">static/history/*.json</text>
+
+            <!-- Arrows -->
+            <line x1="213" y1="105" x2="270" y2="105" stroke="#56ebcc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="374" y1="136" x2="374" y2="162" stroke="#56ebcc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <line x1="477" y1="185" x2="536" y2="92" stroke="#56ebcc" stroke-width="1.8" marker-end="url(#arr)"/>
+            <line x1="619" y1="120" x2="619" y2="142" stroke="#56ebcc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <line x1="797" y1="120" x2="797" y2="142" stroke="#56ebcc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <line x1="591" y1="200" x2="591" y2="222" stroke="#8ca6b7" stroke-width="1.5" marker-end="url(#arr-muted)"/>
+            <line x1="708" y1="200" x2="708" y2="222" stroke="#8ca6b7" stroke-width="1.5" marker-end="url(#arr-muted)"/>
+            <line x1="825" y1="200" x2="825" y2="222" stroke="#8ca6b7" stroke-width="1.5" marker-end="url(#arr-muted)"/>
+            <line x1="878" y1="264" x2="932" y2="264" stroke="#56ebcc" stroke-width="1.6" marker-end="url(#arr)"/>
+            <line x1="878" y1="90" x2="932" y2="90" stroke="#8ca6b7" stroke-width="1.5" marker-end="url(#arr-muted)"/>
+          </svg>
+        </div>
+        <div class="grid-3" style="margin-top:14px;">
+          <div class="card">
+            <h3 data-zh="零训练/推理偏差">Zero Train/Serve Skew</h3>
+            <p style="font-size:13px; color:var(--muted);" data-zh="ForecastService 与 Backtester 共享同一个 NextSessionForecaster 实例，确保实时预测与历史回测使用完全一致的特征与超参数。">
+              Both <code>ForecastService</code> and <code>Backtester</code> receive the exact same <code>NextSessionForecaster</code> instance.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-zh="指纹缓存与原子写入">Fingerprint &amp; Atomic Writes</h3>
+            <p style="font-size:13px; color:var(--muted);" data-zh="HistoryBuilder 对数据、代码、参数与库版本计算 SHA-256 指纹，后台线程按需重建，通过临时文件 + os.replace 保证无半截文件。">
+              <code>HistoryBuilder</code> hashes data, code, config, and library versions; rebuilds atomically on a background thread only when stale.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-zh="纯标准库 Web 层">Zero-Framework Web Layer</h3>
+            <p style="font-size:13px; color:var(--muted);" data-zh="后端仅用 Python 标准库 ThreadingHTTPServer，前端纯原生 Canvas + JS，无 Flask/React 依赖，双击即可稳定离线演示。">
+              Uses Python stdlib <code>ThreadingHTTPServer</code> and vanilla HTML5 Canvas—minimal dependencies and fast startup.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: OOP & CLASS DIAGRAM -->
+    <section class="slide" data-title-en="2. OOP Design & Class Diagram (4 min)" data-title-zh="2. 面向对象与类图设计 (4 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第二部分 · 面向对象设计">SECTION 2 · OOP &amp; CLASS DESIGN</span>
+          <span class="badge time" data-zh="建议时长：4 分钟（2/2）">Target: 4 min (2/2)</span>
+          <span class="badge speaker" data-zh="主讲：Presenter A">Speaker: Presenter A</span>
+        </div>
+        <h2 data-zh="类层次结构与 OOP 设计原则">Class Relationships &amp; OOP Principles</h2>
+        <p class="subtitle" data-zh="通过抽象基类、模板方法、不可变数据类与组合模式实现高内聚低耦合。">
+          Abstract base classes, template methods, frozen dataclasses, and constructor injection keep every module independently testable.
+        </p>
+        <div class="grid-asymmetric">
+          <div class="diagram-box">
+            <svg viewBox="0 0 650 355" role="img" aria-label="UML Class Diagram">
+              <!-- Abstract PriceProvider -->
+              <rect x="200" y="12" width="245" height="78" rx="6" fill="#10352e" stroke="#56ebcc"/>
+              <text x="322" y="31" fill="#a0f7e5" font-size="10.5" font-family="monospace" text-anchor="middle">&lt;&lt;abstract&gt;&gt;</text>
+              <text x="322" y="47" fill="#edf5f7" font-size="13" font-weight="700" text-anchor="middle">PriceProvider (ABC)</text>
+              <line x1="200" y1="54" x2="445" y2="54" stroke="#275148"/>
+              <text x="212" y="70" fill="#d8ecf0" font-size="10.5" font-family="monospace">+ fetch(symbol, start, end) [abstract]</text>
+              <text x="212" y="84" fill="#56ebcc" font-size="10.5" font-family="monospace">+ finish(bars)  # shared validation</text>
+
+              <!-- Inheritance Lines -->
+              <line x1="322" y1="90" x2="322" y2="112" stroke="#56ebcc" stroke-width="1.5"/>
+              <line x1="150" y1="112" x2="495" y2="112" stroke="#56ebcc" stroke-width="1.5"/>
+              <line x1="150" y1="112" x2="150" y2="132" stroke="#56ebcc" stroke-width="1.5"/>
+              <line x1="495" y1="112" x2="495" y2="132" stroke="#56ebcc" stroke-width="1.5"/>
+
+              <!-- YahooFinance -->
+              <rect x="35" y="132" width="230" height="62" rx="6" fill="#132229" stroke="#385361"/>
+              <text x="150" y="152" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">YahooFinance</text>
+              <line x1="35" y1="160" x2="265" y2="160" stroke="#25323a"/>
+              <text x="46" y="176" fill="#9aadb7" font-size="10.5" font-family="monospace">- http: JsonHttpClient</text>
+              <text x="46" y="189" fill="#a0f7e5" font-size="10.5" font-family="monospace">+ fetch() -&gt; ProviderBars</text>
+
+              <!-- AlpacaDaily -->
+              <rect x="380" y="132" width="230" height="62" rx="6" fill="#132229" stroke="#385361"/>
+              <text x="495" y="152" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">AlpacaDaily</text>
+              <line x1="380" y1="160" x2="610" y2="160" stroke="#25323a"/>
+              <text x="391" y="176" fill="#9aadb7" font-size="10.5" font-family="monospace">- creds: AlpacaCredentials</text>
+              <text x="391" y="189" fill="#a0f7e5" font-size="10.5" font-family="monospace">+ fetch() -&gt; ProviderBars</text>
+
+              <!-- Core Domain Classes -->
+              <rect x="18" y="232" width="196" height="106" rx="6" fill="#132229" stroke="#385361"/>
+              <text x="116" y="252" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">ForecastService</text>
+              <line x1="18" y1="260" x2="214" y2="260" stroke="#25323a"/>
+              <text x="28" y="276" fill="#9aadb7" font-size="10" font-family="monospace">- store: MarketStore</text>
+              <text x="28" y="290" fill="#9aadb7" font-size="10" font-family="monospace">- provider: PriceProvider</text>
+              <text x="28" y="304" fill="#9aadb7" font-size="10" font-family="monospace">- calendar: TradingCalendar</text>
+              <text x="28" y="322" fill="#56ebcc" font-size="10" font-family="monospace">+ forecast(symbol, force)</text>
+
+              <rect x="228" y="232" width="196" height="106" rx="6" fill="#211a32" stroke="#7c669e"/>
+              <text x="326" y="252" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">NextSessionForecaster</text>
+              <line x1="228" y1="260" x2="424" y2="260" stroke="#4f3f72"/>
+              <text x="238" y="276" fill="#d7c4ff" font-size="10" font-family="monospace">+ features(prices) -&gt; DF</text>
+              <text x="238" y="290" fill="#d7c4ff" font-size="10" font-family="monospace">+ training_table(prices)</text>
+              <text x="238" y="304" fill="#d7c4ff" font-size="10" font-family="monospace">+ fit(table) -&gt; RF</text>
+              <text x="238" y="322" fill="#56ebcc" font-size="10" font-family="monospace">+ explain(model, row)</text>
+
+              <rect x="438" y="232" width="196" height="106" rx="6" fill="#132229" stroke="#385361"/>
+              <text x="536" y="252" fill="#edf5f7" font-size="12.5" font-weight="700" text-anchor="middle">Backtester &amp; Dataset</text>
+              <line x1="438" y1="260" x2="634" y2="260" stroke="#25323a"/>
+              <text x="448" y="276" fill="#9aadb7" font-size="10" font-family="monospace">+ HistoricalDataset.load()</text>
+              <text x="448" y="290" fill="#9aadb7" font-size="10" font-family="monospace">+ Backtester.run(prices)</text>
+              <text x="448" y="304" fill="#56ebcc" font-size="10" font-family="monospace">+ error_table(preds) -&gt; DF</text>
+              <text x="448" y="322" fill="#9aadb7" font-size="10" font-family="monospace">uses NextSessionForecaster</text>
+            </svg>
+          </div>
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3 data-zh="关键 OOP 设计亮点">Key OOP Design Decisions</h3>
+              <ul class="clean">
+                <li data-zh="抽象与多态：PriceProvider 定义统一接口，build_provider() 根据配置无缝切换 Yahoo 或 Alpaca，业务层零改动。"><strong>Polymorphism:</strong> <code>PriceProvider</code> ABC + <code>build_provider()</code> factory let Yahoo and Alpaca swap transparently.</li>
+                <li data-zh="不可变数据模型：Bar、Instrument、BacktestResult 均采用 @dataclass(frozen=True)，防止状态意外篡改。"><strong>Immutability:</strong> <code>Bar</code>, <code>Instrument</code>, and <code>BacktestResult</code> use <code>@dataclass(frozen=True)</code>.</li>
+                <li data-zh="组合优于继承：ForecastService 通过构造函数注入存储、日历、行情源与模型，测试可直接传入 FakeProvider 与模拟时钟。"><strong>Composition &amp; Testability:</strong> Constructor injection enables deterministic unit tests with <code>FakeProvider</code> and frozen clocks.</li>
+                <li data-zh="线程安全：ForecastService 为每个证券代码维护独立锁，并发请求互不阻塞且避免重复拉取。"><strong>Concurrency Safety:</strong> Per-symbol locking prevents duplicate upstream API fetches under concurrent requests.</li>
+              </ul>
+            </div>
+            <div class="tag-row" style="margin-top:12px;">
+              <span class="mini-tag">ABC + Template Method</span>
+              <span class="mini-tag">Frozen Dataclasses</span>
+              <span class="mini-tag">TypedDict Contracts</span>
+              <span class="mini-tag">DI Composition Root</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: PANDAS DATA PROCESSING -->
+    <section class="slide" data-title-en="3. Data Processing with pandas (3 min)" data-title-zh="3. pandas 表格处理与数据校验 (3 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第三部分 · 代码导读 (pandas)">SECTION 3 · CODE WALKTHROUGH (PANDAS)</span>
+          <span class="badge time" data-zh="建议时长：3 分钟（1/2）">Target: 3 min (1/2)</span>
+          <span class="badge speaker" data-zh="主讲：Presenter B">Speaker: Presenter B</span>
+        </div>
+        <h2 data-zh="pandas 表格清洗、特征工程与回测汇总">pandas DataFrame Pipeline &amp; Validation</h2>
+        <p class="subtitle" data-zh="从原始 CSV 读取、OHLC 合法性过滤，到滚动特征构建与多模型误差聚合，全程向量化处理。">
+          End-to-end vectorized pandas workflow covering schema validation, OHLC integrity checks, calendar-aligned rolling windows, and multi-model aggregation.
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3 data-zh="1. 清洗与合法性校验 (HistoricalDataset.load)">1. Cleaning &amp; Validation (<code>core/backtest.py</code>)</h3>
+            <pre class="code-block"><span class="cm"># Normalize dates, sort chronologically, deduplicate</span>
+frame = (raw.rename(columns=str.lower)
+  .assign(date=pd.to_datetime(raw.Date).dt.strftime(<span class="str">'%Y-%m-%d'</span>))
+  .sort_values(<span class="str">'date'</span>).drop_duplicates(<span class="str">'date'</span>, keep=<span class="str">'last'</span>)
+  .set_index(<span class="str">'date'</span>)[[<span class="str">'open'</span>,<span class="str">'high'</span>,<span class="str">'low'</span>,<span class="str">'close'</span>,<span class="str">'volume'</span>]])
+
+<span class="cm"># Vectorized OHLC physical sanity filter</span>
+valid = (np.isfinite(prices).all(axis=1) &amp; (prices &gt; 0).all(axis=1)
+  &amp; (frame.low &lt;= frame[[<span class="str">'open'</span>,<span class="str">'close'</span>]].min(axis=1))
+  &amp; (frame.high &gt;= frame[[<span class="str">'open'</span>,<span class="str">'close'</span>]].max(axis=1))
+  &amp; (frame.volume &gt;= 0))</pre>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:8px;" data-zh="关键细节：保留零成交量行（如 2010-04-26 的有效价格记录），因为成交量不参与模型输入，误删会破坏 5/22 日滚动窗口连续性。">
+              <strong>Key nuance:</strong> Zero-volume rows with valid OHLC prices are intentionally kept so 5/22-day rolling windows stay unbroken.
+            </p>
+          </div>
+          <div class="card">
+            <h3 data-zh="2. 特征工程与误差聚合 (prediction.py / backtest.py)">2. Features &amp; Error Aggregation</h3>
+            <pre class="code-block"><span class="cm"># NextSessionForecaster.features() &amp; training_table()</span>
+amplitude = 100 * (prices.high - prices.low) / prices.close.shift()
+feats = pd.DataFrame({
+  <span class="str">'range1'</span>: amplitude,
+  <span class="str">'range5'</span>: amplitude.rolling(5).mean(),
+  <span class="str">'range22'</span>: amplitude.rolling(22).mean(),
+})
+table = feats.assign(target=feats.range1.shift(-1)).dropna()
+
+<span class="cm"># Backtester.error_table(): melt + groupby + agg</span>
+long = errors.assign(year=preds.index.str[:4]).melt(
+  id_vars=<span class="str">'year'</span>, var_name=<span class="str">'model'</span>, value_name=<span class="str">'error'</span>)
+summary = long.groupby([<span class="str">'year'</span>,<span class="str">'model'</span>]).error.agg(mae=..., rmse=...)</pre>
+            <p style="font-size:12.5px; color:var(--muted); margin-top:8px;" data-zh="实时预测前使用 prices.reindex(sessions) 对齐 NYSE 交易日历，自动剔除跨缺失交易日的特征行，杜绝数据穿越或错位。">
+              <strong>Gap protection:</strong> Live forecasting calls <code>prices.reindex(sessions)</code> against the NYSE calendar so rolling features never bridge missing bars.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: CODE QUALITY & PYTEST -->
+    <section class="slide" data-title-en="3. Code Quality & Pytest Suite (3 min)" data-title-zh="3. 代码质量与 Pytest 测试覆盖 (3 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第三部分 · 代码质量与测试">SECTION 3 · CODE QUALITY &amp; TESTING</span>
+          <span class="badge time" data-zh="建议时长：3 分钟（2/2）">Target: 3 min (2/2)</span>
+          <span class="badge speaker" data-zh="主讲：Presenter B">Speaker: Presenter B</span>
+        </div>
+        <h2 data-zh="工程规范与 90 项 Pytest 自动化测试">Software Engineering Practices &amp; 90 Pytest Tests</h2>
+        <p class="subtitle" data-zh="每个模块对应独立测试文件，全面覆盖正常流程、边界条件与非法输入防御。">
+          One dedicated test file per module verifies normal flows, calendar/data edge cases, and invalid input handling without live network dependency.
+        </p>
+        <div class="grid-asymmetric">
+          <div class="card">
+            <h3 data-zh="Pytest 测试矩阵（9 个文件 · 90 项通过）">Pytest Test Matrix (9 Files · 90 Passing)</h3>
+            <table class="slide-table">
+              <thead>
+                <tr>
+                  <th data-zh="测试模块">Test File</th>
+                  <th data-zh="被测组件">Target Module</th>
+                  <th data-zh="重点覆盖场景（正常 / 边界 / 异常）">Normal, Edge &amp; Invalid Cases Covered</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>test_prediction.py</code></td><td><code>NextSessionForecaster</code></td><td data-zh="特征公式、shift(-1) 目标对齐、缺口剔除、样本不足返回 None、决策树导出">Feature math, shift alignment, gap exclusion, min_rows guard, tree export</td></tr>
+                <tr><td><code>test_backtest.py</code></td><td><code>HistoricalDataset</code> / <code>Backtester</code></td><td data-zh="非法 OHLC 行过滤、零成交量保留、逐年扩展窗口防泄露、指纹缓存重建">OHLC filter, zero-vol kept, no lookahead leak, SHA-256 rebuild</td></tr>
+                <tr><td><code>test_service.py</code></td><td><code>ForecastService</code></td><td data-zh="缓存命中、上游故障降级 cached/delayed、5 分钟退避冷却">Cache hit, graceful degradation to cached/delayed, 5-min backoff</td></tr>
+                <tr><td><code>test_providers.py</code></td><td><code>YahooFinance</code> / <code>AlpacaDaily</code></td><td data-zh="HTTP 错误映射（401/403/404/限流）、非美元标的拒绝、JSON 畸形处理">HTTP error mapping, non-USD rejection, malformed JSON handling</td></tr>
+                <tr><td><code>test_http.py</code></td><td><code>DashboardServer</code> / Handler</td><td data-zh="路由表、JSON 错误码、路径穿越防护（/static/../index.html）">Routes, JSON status codes, path traversal defense</td></tr>
+                <tr><td><code>test_storage / calendar / models / config</code></td><td>Storage, NYSE, CLI</td><td data-zh="SQLite 版本递增、收盘后 20 分钟缓冲、代码规范化与参数校验">SQLite revisions, 20-min close buffer, ticker &amp; CLI validation</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card highlight">
+            <h3 data-zh="代码质量与可维护性实践">Code Quality Best Practices</h3>
+            <ul class="clean">
+              <li data-zh="完整类型标注：全面使用 TypedDict、Literal、from __future__ import annotations。"><strong>Strict Typing:</strong> Full type hints with <code>TypedDict</code> and <code>Literal</code> state contracts.</li>
+              <li data-zh="文档字符串规范：每个公开类与方法均附带 Args / Returns / Raises 及可运行 Example。"><strong>Docstrings:</strong> Every public class and method documents parameters, return values, and usage examples.</li>
+              <li data-zh="安全默认策略：仅绑定 127.0.0.1，静态目录路径规范化防穿越，API 密钥通过 .env 隔离且不入库。"><strong>Security Defaults:</strong> Localhost-only binding, static path guard, git-ignored <code>.env</code> secrets.</li>
+              <li data-zh="单一事实来源：回测与实时共享同一模型与配置对象，杜绝代码重复。"><strong>DRY Principle:</strong> Zero duplicated feature or validation logic across live and historical paths.</li>
+            </ul>
+            <pre class="code-block" style="margin-top:14px;">$ cd stock-dashboard
+$ .venv/bin/python -m pytest -q
+<span class="str">90 passed in ~6.5s</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: VISUALIZATIONS PART 1 -->
+    <section class="slide" data-title-en="4. Visualizations (1/4): Market & Time Series" data-title-zh="4. 图表详解 (1/4)：行情与时间序列">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第四部分 · 可视化详解 (1/4)">SECTION 4 · VISUALIZATION EXPLANATIONS (1/4)</span>
+          <span class="badge time" data-zh="互动图表 1–3">Charts 1–3 of 10</span>
+          <span class="badge speaker" data-zh="主讲：Presenter B">Speaker: Presenter B</span>
+        </div>
+        <h2 data-zh="图表 1–3：市场行情与时间序列跟踪">Charts 1–3: Market Context &amp; Time-Series Tracking</h2>
+        <p class="subtitle" data-zh="每个图表均支持股票切换、区间筛选（1M/3M/6M/YTD/ALL/年月）及鼠标与键盘十字准星读数。">
+          All time-series charts share synchronized ticker/date filters and interactive crosshair tooltips (mouse + keyboard arrow keys).
+        </p>
+        <div class="grid-3">
+          <!-- Chart 1 -->
+          <div class="viz-card">
+            <h3 data-zh="① 日 K 线与成交量图">1. Daily Candlesticks &amp; Volume</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="15" y1="82" x2="245" y2="82" stroke="#1b282f"/>
+                <g stroke-width="1.5">
+                  <line x1="35" y1="26" x2="35" y2="66" stroke="#43e39c"/><rect x="30" y="36" width="10" height="22" fill="#43e39c"/>
+                  <line x1="65" y1="20" x2="65" y2="58" stroke="#ff6c82"/><rect x="60" y="28" width="10" height="18" fill="#ff6c82"/>
+                  <line x1="95" y1="30" x2="95" y2="70" stroke="#43e39c"/><rect x="90" y="40" width="10" height="20" fill="#43e39c"/>
+                  <line x1="125" y1="18" x2="125" y2="56" stroke="#43e39c"/><rect x="120" y="25" width="10" height="24" fill="#43e39c"/>
+                  <line x1="155" y1="22" x2="155" y2="62" stroke="#ff6c82"/><rect x="150" y="30" width="10" height="20" fill="#ff6c82"/>
+                  <line x1="185" y1="14" x2="185" y2="50" stroke="#43e39c"/><rect x="180" y="20" width="10" height="22" fill="#43e39c"/>
+                  <line x1="215" y1="16" x2="215" y2="48" stroke="#43e39c"/><rect x="210" y="22" width="10" height="16" fill="#43e39c"/>
+                </g>
+                <g opacity="0.55">
+                  <rect x="30" y="90" width="10" height="14" fill="#43e39c"/>
+                  <rect x="60" y="86" width="10" height="18" fill="#ff6c82"/>
+                  <rect x="90" y="94" width="10" height="10" fill="#43e39c"/>
+                  <rect x="120" y="84" width="10" height="20" fill="#43e39c"/>
+                  <rect x="150" y="89" width="10" height="15" fill="#ff6c82"/>
+                  <rect x="180" y="87" width="10" height="17" fill="#43e39c"/>
+                  <rect x="210" y="92" width="10" height="12" fill="#43e39c"/>
+                </g>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="展示内容：">What it shows:</strong> <span data-zh="复权日 K 线（开/高/低/收）与下方成交量柱，同时用于实时与历史双视图。">Adjusted daily OHLC candles and volume bars across both Live and History views.</span></p>
+              <p><strong data-zh="核心解读：">Why it matters:</strong> <span data-zh="将抽象的「振幅百分比」还原为真实价格实体与上下影线，帮助判断财报日或跳空行情的波动来源。">Connects abstract amplitude % back to real price action, wicks, and volume spikes.</span></p>
+            </div>
+          </div>
+
+          <!-- Chart 2 -->
+          <div class="viz-card">
+            <h3 data-zh="② 实际 vs. 预测振幅折线图">2. Actual vs. Predicted Range</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="15" y1="92" x2="245" y2="92" stroke="#25323a"/>
+                <polyline fill="none" stroke="#8ca6b7" stroke-width="1.5" points="20,74 45,62 70,80 95,28 120,54 145,70 170,40 195,66 220,58 242,72"/>
+                <polyline fill="none" stroke="#56ebcc" stroke-width="2.2" points="20,70 45,66 70,68 95,48 120,52 145,62 170,50 195,58 220,59 242,64"/>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="展示内容：">What it shows:</strong> <span data-zh="灰线为次日实际振幅，青线为随机森林样本外预测值，横轴为预测目标交易日。">Actual daily amplitude (slate) overlaid with Random Forest out-of-sample forecasts (teal).</span></p>
+              <p><strong data-zh="核心解读：">Why it matters:</strong> <span data-zh="清晰展现模型如何随市场平静期与震荡期平滑抬升或回落，且不产生滞后尖峰过拟合。">Shows how the forest tracks volatility regimes smoothly without chasing one-day noise spikes.</span></p>
+            </div>
+          </div>
+
+          <!-- Chart 3 -->
+          <div class="viz-card">
+            <h3 data-zh="③ 30 日滚动 MAE 对比图">3. 30-Day Rolling MAE</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="15" y1="92" x2="245" y2="92" stroke="#25323a"/>
+                <polyline fill="none" stroke="#8ca6b7" stroke-width="1.8" stroke-dasharray="5 3" points="20,58 50,48 80,35 110,44 140,62 170,52 200,40 240,54"/>
+                <polyline fill="none" stroke="#56ebcc" stroke-width="2.2" points="20,62 50,55 80,45 110,50 140,64 170,58 200,49 240,57"/>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="展示内容：">What it shows:</strong> <span data-zh="截至当日最近 30 个交易日的滚动 MAE，对比随机森林（实线）与 5 日均值基线（虚线）。">Trailing 30-session MAE comparing Random Forest (solid) vs. 5-day average baseline (dashed).</span></p>
+              <p><strong data-zh="核心解读：">Why it matters:</strong> <span data-zh="检验模型在不同年份与市场波动阶段下的稳定性，暴露单一平均指标掩盖的阶段性误差变化。">Evaluates temporal stability across calm vs. turbulent regimes rather than relying on a single static average.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: VISUALIZATIONS PART 2 (REAL RESULTS + HEATMAP) -->
+    <section class="slide" data-title-en="4. Visualizations (2/4): Benchmarks & Heatmap" data-title-zh="4. 图表详解 (2/4)：误差对比与热力图">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第四部分 · 可视化详解 (2/4)">SECTION 4 · VISUALIZATION EXPLANATIONS (2/4)</span>
+          <span class="badge time" data-zh="互动图表 4–5 + 真实回测数据">Charts 4–5 &amp; Real Backtest Metrics</span>
+          <span class="badge speaker" data-zh="主讲：Presenter B">Speaker: Presenter B</span>
+        </div>
+        <h2 data-zh="图表 4–5：模型误差对比与跨标的误差热力图">Charts 4–5: Model Error Bars &amp; Ticker-Year Heatmap</h2>
+        <p class="subtitle" data-zh="2015–2017 年全部 4,332 个样本外预测的真实回测表现（单位：百分点 pp，越低越好）。">
+          Real out-of-sample evaluation across all 4,332 forecasts (2015–2017, percentage points; lower is better).
+        </p>
+        <div class="grid-2">
+          <div class="viz-card">
+            <h3 data-zh="④ 模型误差对比柱状图（MAE / RMSE 切换）">4. Model Error Comparison (MAE / RMSE Toggle)</h3>
+            <table class="slide-table">
+              <thead>
+                <tr>
+                  <th data-zh="模型">Model</th>
+                  <th class="num">Overall MAE</th>
+                  <th class="num">Overall RMSE</th>
+                  <th class="num" data-zh="相对森林 RMSE">vs. RF RMSE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="accent-row"><td data-zh="随机森林 (200 棵树)">Random Forest (200 trees)</td><td class="num">0.495 pp</td><td class="num">0.770 pp</td><td class="num good">Best</td></tr>
+                <tr><td data-zh="5 日平均振幅基线">5-Day Avg Baseline</td><td class="num">0.486 pp</td><td class="num">0.806 pp</td><td class="num warn">+4.7%</td></tr>
+                <tr><td data-zh="前一日振幅基线">Prior-Day Baseline</td><td class="num">0.567 pp</td><td class="num">0.899 pp</td><td class="num warn">+16.8%</td></tr>
+              </tbody>
+            </table>
+            <div class="viz-meta" style="margin-top:8px;">
+              <p><strong data-zh="核心发现：">Key Insight:</strong> <span data-zh="随机森林在 RMSE 上全面领先两个基线（比 5 日均值低 4.5%，比前一日低 14.3%），说明其对极端波动日的大误差抑制能力更强。">Random Forest beats both baselines on RMSE (-4.5% vs. 5-day avg, -14.3% vs. prior-day), proving stronger protection against extreme volatility errors.</span></p>
+            </div>
+          </div>
+
+          <div class="viz-card">
+            <h3 data-zh="⑤ 误差热力图（点击单元格联动筛选）">5. Ticker × Year Error Heatmap (Click-to-Filter)</h3>
+            <table class="slide-table">
+              <thead>
+                <tr>
+                  <th data-zh="代码">Ticker</th>
+                  <th data-zh="类别">Type</th>
+                  <th class="num">RF MAE</th>
+                  <th class="num">5D MAE</th>
+                  <th class="num">RF RMSE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>SPY</strong></td><td>ETF</td><td class="num good">0.320</td><td class="num">0.312</td><td class="num">0.479</td></tr>
+                <tr><td><strong>IWM</strong></td><td>ETF</td><td class="num good">0.401</td><td class="num">0.395</td><td class="num">0.547</td></tr>
+                <tr><td><strong>QQQ</strong></td><td>ETF</td><td class="num good">0.410</td><td class="num">0.411</td><td class="num">0.778</td></tr>
+                <tr><td><strong>MSFT</strong></td><td>Stock</td><td class="num">0.537</td><td class="num">0.546</td><td class="num">0.790</td></tr>
+                <tr><td><strong>AAPL</strong></td><td>Stock</td><td class="num">0.608</td><td class="num">0.609</td><td class="num">0.908</td></tr>
+                <tr><td><strong>AMZN</strong></td><td>Stock</td><td class="num warn">0.696</td><td class="num">0.644</td><td class="num">0.989</td></tr>
+              </tbody>
+            </table>
+            <div class="viz-meta" style="margin-top:6px;">
+              <p><strong data-zh="交互与发现：">Interaction &amp; Insight:</strong> <span data-zh="宽基 ETF（SPY/IWM/QQQ）因分散化效应误差远低于个股（AMZN/AAPL）。点击热力图任意格子可直接联动切换整个页面的标的与年份。">Diversified ETFs show markedly lower MAE than single mega-cap stocks. Clicking any heatmap cell filters the entire dashboard.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: VISUALIZATIONS PART 3 (PHASE PLOTS & RESIDUALS) -->
+    <section class="slide" data-title-en="4. Visualizations (3/4): Phase Plots & Residuals" data-title-zh="4. 图表详解 (3/4)：相图与残差分布">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第四部分 · 可视化详解 (3/4)">SECTION 4 · VISUALIZATION EXPLANATIONS (3/4)</span>
+          <span class="badge time" data-zh="新增深度诊断图表 6–8">New Diagnostic Charts 6–8</span>
+          <span class="badge speaker" data-zh="主讲：Presenter A">Speaker: Presenter A</span>
+        </div>
+        <h2 data-zh="图表 6–8：相图（Phase Plots）与残差诊断">Charts 6–8: Phase Portraits &amp; Residual Diagnostics</h2>
+        <p class="subtitle" data-zh="新增三组相空间与统计诊断图表，从校准性、状态转移与误差分布三个维度深化分析。">
+          Three diagnostic visualizations uncover calibration bias, regime transitions, and residual symmetry directly in the browser.
+        </p>
+        <div class="grid-3">
+          <!-- Chart 6: Calibration Phase Plot -->
+          <div class="viz-card">
+            <h3 data-zh="⑥ 预测校准相图 (Actual vs. Forest)">6. Calibration Phase Plot</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="28" y1="95" x2="235" y2="95" stroke="#25323a"/>
+                <line x1="28" y1="12" x2="28" y2="95" stroke="#25323a"/>
+                <line x1="28" y1="95" x2="220" y2="14" stroke="#9aadb7" stroke-dasharray="4 3"/>
+                <circle cx="58" cy="80" r="3.5" fill="#56ebcc"/><circle cx="76" cy="72" r="3.5" fill="#56ebcc"/>
+                <circle cx="92" cy="68" r="3.5" fill="#56ebcc"/><circle cx="110" cy="61" r="3.5" fill="#56ebcc"/>
+                <circle cx="128" cy="57" r="3.5" fill="#8ca6b7"/><circle cx="145" cy="52" r="3.5" fill="#8ca6b7"/>
+                <circle cx="172" cy="48" r="3.5" fill="#ff6c82"/><circle cx="204" cy="43" r="3.5" fill="#ff6c82"/>
+                <text x="196" y="24" fill="#9aadb7" font-size="10" font-family="monospace">y = x</text>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="图表说明：">What it shows:</strong> <span data-zh="横轴为实际振幅、纵轴为森林预测值，虚线为理想预测 y=x，点颜色映射误差大小。">Actual (x) vs. Predicted (y) scatter with ideal <code>y = x</code> diagonal, color-coded by absolute error.</span></p>
+              <p><strong data-zh="分析意义：">Key insight:</strong> <span data-zh="直观揭示随机森林在极端高波动区「向均值收缩」的特性（偏于 y=x 下方），解释误差来源。">Visually demonstrates Random Forest mean-reversion compression at extreme volatility tails.</span></p>
+            </div>
+          </div>
+
+          <!-- Chart 7: Volatility Lag Phase Portrait -->
+          <div class="viz-card">
+            <h3 data-zh="⑦ 波动率滞后相空间图 R(t) → R(t+1)">7. Volatility Lag Phase Portrait</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="28" y1="95" x2="235" y2="95" stroke="#25323a"/>
+                <line x1="28" y1="12" x2="28" y2="95" stroke="#25323a"/>
+                <line x1="112" y1="12" x2="112" y2="95" stroke="#8ca6b7" stroke-dasharray="3 3"/>
+                <line x1="28" y1="58" x2="235" y2="58" stroke="#8ca6b7" stroke-dasharray="3 3"/>
+                <circle cx="65" cy="78" r="3.2" fill="#56ebcc"/><circle cx="84" cy="72" r="3.2" fill="#56ebcc"/>
+                <circle cx="95" cy="66" r="3.2" fill="#56ebcc"/><circle cx="132" cy="46" r="3.2" fill="#56ebcc"/>
+                <circle cx="156" cy="36" r="3.2" fill="#ff6c82"/><circle cx="182" cy="28" r="3.2" fill="#ff6c82"/>
+                <circle cx="145" cy="74" r="3.2" fill="#56ebcc"/><circle cx="78" cy="44" r="3.2" fill="#ff6c82"/>
+                <text x="164" y="21" fill="#a0f7e5" font-size="9.5" font-family="monospace">High → High</text>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="图表说明：">What it shows:</strong> <span data-zh="前一日振幅 R(t) 与次日振幅 R(t+1) 的滞后一阶相空间图，叠加中位数四象限线。">Lag-1 phase portrait of <code>R(t)</code> vs. <code>R(t+1)</code> divided into 4 median quadrants.</span></p>
+              <p><strong data-zh="分析意义：">Key insight:</strong> <span data-zh="点集中在左下（低→低）与右上（高→高）象限，实证「波动率聚集」效应，论证滞后特征有效性。">Clustering in bottom-left &amp; top-right quadrants empirically validates why lag features (<code>range1/5/22</code>) work.</span></p>
+            </div>
+          </div>
+
+          <!-- Chart 8: Residual Histogram -->
+          <div class="viz-card">
+            <h3 data-zh="⑧ 预测残差分布直方图">8. Residual Error Histogram</h3>
+            <div class="viz-svg-box">
+              <svg viewBox="0 0 260 110">
+                <line x1="20" y1="92" x2="240" y2="92" stroke="#25323a"/>
+                <rect x="34" y="84" width="16" height="8" fill="#8ca6b7"/>
+                <rect x="54" y="74" width="16" height="18" fill="#8ca6b7"/>
+                <rect x="74" y="54" width="16" height="38" fill="#56ebcc"/>
+                <rect x="94" y="28" width="16" height="64" fill="#56ebcc"/>
+                <rect x="114" y="18" width="16" height="74" fill="#56ebcc"/>
+                <rect x="134" y="24" width="16" height="68" fill="#56ebcc"/>
+                <rect x="154" y="50" width="16" height="42" fill="#56ebcc"/>
+                <rect x="174" y="72" width="16" height="20" fill="#8ca6b7"/>
+                <rect x="194" y="82" width="16" height="10" fill="#8ca6b7"/>
+                <line x1="130" y1="10" x2="130" y2="92" stroke="#edf5f7" stroke-dasharray="4 3"/>
+                <text x="130" y="105" fill="#9aadb7" font-size="10" font-family="monospace" text-anchor="middle">0 pp</text>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="图表说明：">What it shows:</strong> <span data-zh="随机森林残差（预测 − 实际）的 16 区间频数分布，标出 0 pp 零误差基准线。">16-bin distribution of <code>Predicted − Actual</code> residuals centered on <code>0 pp</code>.</span></p>
+              <p><strong data-zh="分析意义：">Key insight:</strong> <span data-zh="页脚自动计算均值偏差（Mean Bias）及误差落在 ±0.50 pp 内的交易日占比，检验是否存在系统性高估或低估。">Reports mean bias and the exact share of sessions within <code>±0.50 pp</code> to check for systematic skew.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: VISUALIZATIONS PART 4 (TREES & TABLES) -->
+    <section class="slide" data-title-en="4. Visualizations (4/4): Trees & pandas Tables" data-title-zh="4. 图表详解 (4/4)：决策树与交互式表格">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第四部分 · 可视化详解 (4/4)">SECTION 4 · VISUALIZATION EXPLANATIONS (4/4)</span>
+          <span class="badge time" data-zh="可解释性与表格呈现 9–10">Explainability &amp; Tables 9–10</span>
+          <span class="badge speaker" data-zh="主讲：Presenter A">Speaker: Presenter A</span>
+        </div>
+        <h2 data-zh="图表 9–10：模型可解释性与 pandas 表格交互">Charts 9–10: Decision Tree Explorer &amp; Interactive Tables</h2>
+        <p class="subtitle" data-zh="打破随机森林「黑盒」，并将后端 pandas 表格统计直接以可排序、可导出的交互表格呈现。">
+          Opens up the Random Forest "black box" and surfaces pandas-style summary statistics and sortable daily records directly in the UI.
+        </p>
+        <div class="grid-2">
+          <!-- Chart 9: Decision Tree -->
+          <div class="viz-card">
+            <h3 data-zh="⑨ 可交互随机森林决策树面板">9. Interactive Decision Tree Explorer</h3>
+            <div class="viz-svg-box" style="height:150px;">
+              <svg viewBox="0 0 360 128">
+                <path d="M 180 30 C 180 54, 105 46, 105 68" fill="none" stroke="#43d6b0" stroke-width="2.4"/>
+                <path d="M 180 30 C 180 54, 255 46, 255 68" fill="none" stroke="#45616d" stroke-width="1.3"/>
+                <path d="M 105 88 C 105 102, 65 98, 65 110" fill="none" stroke="#45616d" stroke-width="1.3"/>
+                <path d="M 105 88 C 105 102, 145 98, 145 110" fill="none" stroke="#43d6b0" stroke-width="2.4"/>
+                <rect x="135" y="6" width="90" height="26" rx="5" fill="#10352e" stroke="#43d6b0"/>
+                <text x="180" y="23" fill="#a0f7e5" font-size="10.5" font-family="monospace" text-anchor="middle">N0 · 5D ≤ 1.42%</text>
+                <rect x="60" y="64" width="90" height="26" rx="5" fill="#10352e" stroke="#43d6b0"/>
+                <text x="105" y="81" fill="#a0f7e5" font-size="10.5" font-family="monospace" text-anchor="middle">N1 · 22D ≤ 1.18%</text>
+                <rect x="210" y="64" width="90" height="26" rx="5" fill="#15222a" stroke="#385361"/>
+                <text x="255" y="81" fill="#9aadb7" font-size="10.5" font-family="monospace" text-anchor="middle">N2 · 1D ≤ 2.35%</text>
+                <rect x="25" y="102" width="76" height="22" rx="4" fill="#211a32" stroke="#625183"/>
+                <text x="63" y="117" fill="#e4d6ff" font-size="10" font-family="monospace" text-anchor="middle">Leaf: 1.04%</text>
+                <rect x="110" y="102" width="76" height="22" rx="4" fill="#10352e" stroke="#56ebcc"/>
+                <text x="148" y="117" fill="#56ebcc" font-size="10" font-family="monospace" text-anchor="middle">Active: 1.38%</text>
+              </svg>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="图表说明：">What it shows:</strong> <span data-zh="导出 200 棵树中的前 3 棵，支持「概览 / 全树」切换、点击任意节点查看样本量与均值、侧栏附带特征分裂次数条形图与叶节点预测分布直方图。">Visualizes the first 3 of 200 trees with Overview/Full toggle, clickable node inspector, feature split counts, and leaf histogram.</span></p>
+              <p><strong data-zh="分析意义：">Key insight:</strong> <span data-zh="在实时预测视图中用绿色高亮最新行情走过的完整决策路径，让非技术用户也能看懂预测结果是如何产生的。">Highlights the active decision path for today's live input so users can trace every split behind the forecast.</span></p>
+            </div>
+          </div>
+
+          <!-- Chart 10: Interactive Tables -->
+          <div class="viz-card">
+            <h3 data-zh="⑩ pandas 统计摘要表 &amp; 逐日明细表">10. DataFrame Summary &amp; Daily Records Tables</h3>
+            <div class="card inset" style="padding:10px 12px;">
+              <table class="slide-table" style="margin:0; font-size:11.5px;">
+                <thead>
+                  <tr>
+                    <th data-zh="序列">Series</th><th class="num">Mean</th><th class="num">Std</th><th class="num">50%</th><th class="num">MAE</th><th class="num">RMSE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Actual</td><td class="num">1.524</td><td class="num">0.941</td><td class="num">1.310</td><td class="num">—</td><td class="num">—</td></tr>
+                  <tr class="accent-row"><td>Random Forest</td><td class="num">1.518</td><td class="num">0.462</td><td class="num">1.440</td><td class="num">0.495</td><td class="num">0.770</td></tr>
+                  <tr><td>5-Day Avg</td><td class="num">1.522</td><td class="num">0.588</td><td class="num">1.395</td><td class="num">0.486</td><td class="num">0.806</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="viz-meta">
+              <p><strong data-zh="统计摘要表：">Summary Table:</strong> <span data-zh="镜像呈现 pandas describe()（Count/Mean/Std/Min/50%/Max）与 Backtester.error_table()（MAE/RMSE），随筛选区间实时重算。">Mirrors pandas <code>describe()</code> and <code>Backtester.error_table()</code> dynamically for any selected slice.</span></p>
+              <p><strong data-zh="逐日明细表：">Daily Records Table:</strong> <span data-zh="支持点击任意列排序（如按绝对误差降序定位最大失误日）、分页浏览，并支持一键导出 CSV 以便在 Excel/pandas 中二次分析。">Multi-column sortable, paginated daily table with color-coded error tiers and one-click <strong>Export CSV</strong>.</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: LIVE DEMO WORKFLOW -->
+    <section class="slide" data-title-en="4. Live Demonstration Plan (5 min)" data-title-zh="4. 现场实时演示流程 (5 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第四部分 · 现场演示">SECTION 4 · LIVE DEMONSTRATION</span>
+          <span class="badge time" data-zh="建议时长：5 分钟">Target: 5 min</span>
+          <span class="badge speaker" data-zh="主讲：双人协作演示">Speakers: Joint Demo</span>
+        </div>
+        <h2 data-zh="端到端应用现场演示路线">End-to-End Live Demonstration Script</h2>
+        <p class="subtitle" data-zh="点击右侧按钮直接跳转到本机运行中的看板，按 5 个步骤完整展示从实时同步到表格导出的闭环。">
+          Launch the running local dashboard and walk through the 5-step workflow from live ticker ingestion to historical phase diagnostics and CSV export.
+        </p>
+        <div class="grid-asymmetric">
+          <div class="step-list">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div>
+                <strong data-zh="实时预测与动态添加代码（Live Forecast）">Live Forecast &amp; Dynamic Ticker Addition</strong>
+                <p style="font-size:13px; color:var(--muted);" data-zh="展示 AAPL 实时预测振幅、5 日基线对比与 SQLite 同步状态；在搜索框输入新代码（如 NVDA）现场拉取两年日线并训练模型。">Inspect AAPL's next-session forecast and SQLite sync status; search and add a new US ticker (e.g. <code>NVDA</code>) on the fly.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div>
+                <strong data-zh="追踪实时决策路径（Explainability）">Trace Live Decision Path</strong>
+                <p style="font-size:13px; color:var(--muted);" data-zh="在决策树面板切换 Tree 1–3 与 Overview/Full，展示高亮路径如何依据当前 1D/5D/22D 振幅抵达叶节点。">Switch Trees 1–3 and inspect highlighted split thresholds showing how today's 1D/5D/22D features reach the leaf prediction.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div>
+                <strong data-zh="切换历史回测与热力图联动（Historical Backtest）">Historical Backtest &amp; Heatmap Filtering</strong>
+                <p style="font-size:13px; color:var(--muted);" data-zh="点击误差热力图中的 SPY 2016 与 AMZN 2015，展示 K 线、滚动 MAE 与 MAE/RMSE 柱状图实时联动对比。">Click SPY 2016 vs. AMZN 2015 in the heatmap to contrast low-volatility ETF vs. high-volatility stock forecasts.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">4</div>
+              <div>
+                <strong data-zh="相图与残差分布诊断（Phase Plots &amp; Residuals）">Phase Plots &amp; Residual Diagnostics</strong>
+                <p style="font-size:13px; color:var(--muted);" data-zh="用鼠标/方向键检视预测校准相图（y=x）与波动率滞后四象限相图，解释高波动日均值收缩现象。">Inspect the calibration scatter (<code>y=x</code>), lag-1 phase portrait quadrants, and residual histogram.</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">5</div>
+              <div>
+                <strong data-zh="pandas 统计摘要与明细表排序/导出（Tables &amp; CSV）">Summary Stats, Sorting &amp; CSV Export</strong>
+                <p style="font-size:13px; color:var(--muted);" data-zh="在逐日明细表点击「绝对误差」降序排序找出最大误差交易日，并一键导出 CSV 文件。">Sort the daily records table by Abs Error descending to isolate outlier sessions, then trigger one-click CSV export.</p>
+              </div>
+            </div>
+          </div>
+          <div class="card highlight" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3 data-zh="快速启动入口">Live App Launch</h3>
+              <p style="font-size:13.5px; color:var(--muted); margin-bottom:16px;" data-zh="请确保本地已启动 server.py，点击下方按钮在新标签页打开实时看板：">
+                With <code>server.py</code> running locally, click below to open the live dashboard in a new tab:
+              </p>
+              <a class="launch-btn" href="http://127.0.0.1:18765/" target="_blank" rel="noopener noreferrer">
+                <span data-zh="打开实时看板 ↗">Open Live Dashboard ↗</span>
+              </a>
+              <p style="font-size:12px; color:var(--muted); margin-top:16px;" data-zh="终端启动命令（备用）：">Terminal start command:</p>
+              <pre class="code-block">cd stock-dashboard
+.venv/bin/python server.py
+<span class="cm"># Serves at http://127.0.0.1:18765/</span></pre>
+            </div>
+            <div style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border); font-size:12px; color:var(--muted);">
+              <span data-zh="离线兜底保障：即使教室断网，历史回测视图（4,332 条预测与全部 10 项图表/表格）仍可 100% 离线流畅演示。">
+                <strong>Offline Resilience:</strong> Even without classroom Wi-Fi, the entire Historical Backtest view (4,332 forecasts, all 10 charts &amp; tables) runs 100% locally.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: LIMITATIONS, FUTURE & Q&A -->
+    <section class="slide" data-title-en="5. Limitations, Future Work & Q&A (1 min)" data-title-zh="5. 局限性、未来改进与问答 (1 分钟)">
+      <div class="slide-inner">
+        <div class="kicker-row">
+          <span class="badge" data-zh="第五部分 · 局限性与展望">SECTION 5 · LIMITATIONS &amp; FUTURE WORK</span>
+          <span class="badge time" data-zh="建议时长：1 分钟 + 5 分钟问答">Target: 1 min + 5 min Q&amp;A</span>
+          <span class="badge speaker" data-zh="主讲：双人总结与答疑">Speakers: Both Members</span>
+        </div>
+        <h2 data-zh="当前局限性与后续演进方向">Limitations &amp; Future Improvements</h2>
+        <p class="subtitle" data-zh="客观审视当前工程与模型边界，并规划下一阶段迭代路线。">
+          Transparent engineering trade-offs and concrete next steps for model richness and production readiness.
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3 data-zh="当前局限性 (Limitations)">Current Limitations</h3>
+            <ul class="clean">
+              <li data-zh="特征维度较精简：目前仅使用 1/5/22 日历史振幅，未纳入成交量变化、财报发布日、VIX 恐慌指数或宏观事件。"><strong>Compact Feature Set:</strong> Relies only on 1D/5D/22D historical amplitude; lacks earnings calendars, VIX, or volume shocks.</li>
+              <li data-zh="上游数据源稳定性：默认 Yahoo Finance chart 接口非官方公开文档 API，存在限流或字段变更风险（已通过 Alpaca 适配器与 SQLite 缓存缓解）。"><strong>Upstream Feed Risk:</strong> Unofficial Yahoo endpoint can rate-limit or change (mitigated by Alpaca SIP adapter &amp; SQLite fallback).</li>
+              <li data-zh="单机定位：仅面向本机单用户教学演示，未设计公网部署、身份鉴权或实时盘中分钟级预测。"><strong>Local-Only Scope:</strong> Single-user localhost server with daily bars only; not intended for live trading or financial advice.</li>
+            </ul>
+          </div>
+          <div class="card highlight">
+            <h3 data-zh="未来改进方向 (Future Enhancements)">Future Enhancements</h3>
+            <ul class="clean">
+              <li data-zh="多模型基准擂台：引入 Gradient Boosting（LightGBM/XGBoost）与传统金融计量模型 GARCH(1,1) 进行同台对比。"><strong>Model Arena:</strong> Benchmark Random Forest against Gradient Boosting (LightGBM) and econometric GARCH(1,1).</li>
+              <li data-zh="丰富特征工程：加入成交量异常比、周内效应（星期几）及宏观波动率指标，并支持网页端动态勾选特征集。"><strong>Richer Features:</strong> Add volume ratio, day-of-week seasonality, and interactive feature-selection controls.</li>
+              <li data-zh="多标的同屏叠加与自动化部署：支持在相图/折线图中叠加多只标的对比，配套 GitHub Actions CI 自动运行 pytest 与覆盖率检查。"><strong>Multi-Ticker Overlay &amp; CI:</strong> Overlay multiple symbols on phase plots and add GitHub Actions CI for automated pytest runs.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card inset" style="margin-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div>
+            <h3 style="margin:0; font-size:20px; color:var(--accent);" data-zh="感谢聆听 · 欢迎提问 (Q&amp;A)">Thank You · Questions &amp; Discussion (Q&amp;A)</h3>
+            <p style="font-size:13px; color:var(--muted); margin-top:4px;" data-zh="CS5130 Final Project · Tianyu Xiang &amp; Qizhuo Shen · Next-Day Range Forecast">
+              CS5130 Final Project · Tianyu Xiang &amp; Qizhuo Shen · Next-Day Range Forecast
+            </p>
+          </div>
+          <a class="launch-btn" href="http://127.0.0.1:18765/" target="_blank" rel="noopener noreferrer" data-zh="返回看板演示 ↗">Back to Dashboard ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Slide navigation">
+    <div class="nav-dots" id="nav-dots"></div>
+    <div class="nav-arrows">
+      <button class="ctrl-btn" id="btn-prev" type="button" data-zh="← 上一页">← Prev</button>
+      <button class="ctrl-btn primary" id="btn-next" type="button" data-zh="下一页 →">Next →</button>
+    </div>
+  </nav>
+
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <!-- Slide Overview Modal -->
+  <div class="overview-modal" id="overview-modal" role="dialog" aria-modal="true" aria-label="Slide overview">
+    <div style="width:min(1160px,100%); margin:0 auto 18px; display:flex; justify-content:space-between; align-items:center;">
+      <h2 style="margin:0; font-size:22px;" data-zh="幻灯片目录">Slide Overview</h2>
+      <button class="ctrl-btn" id="btn-close-overview" type="button" data-zh="关闭 (Esc)">Close (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overview-grid"></div>
+  </div>
+
+  <script>
+    'use strict';
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      let current = 0;
+      let lang = 'en'; // Default English
+
+      const counterEl = document.getElementById('slide-counter');
+      const progressEl = document.getElementById('progress-fill');
+      const dotsEl = document.getElementById('nav-dots');
+      const prevBtn = document.getElementById('btn-prev');
+      const nextBtn = document.getElementById('btn-next');
+      const fsBtn = document.getElementById('btn-fullscreen');
+      const overviewBtn = document.getElementById('btn-overview');
+      const overviewModal = document.getElementById('overview-modal');
+      const overviewGrid = document.getElementById('overview-grid');
+      const closeOverviewBtn = document.getElementById('btn-close-overview');
+      const langBtns = Array.from(document.querySelectorAll('[data-lang]'));
+
+      // Store original English HTML for every translatable element
+      const i18nNodes = Array.from(document.querySelectorAll('[data-zh]')).map(el => ({
+        el,
+        en: el.innerHTML,
+        zh: el.dataset.zh,
+      }));
+
+      // Build dots
+      const dots = slides.map((_, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dot';
+        btn.setAttribute('aria-label', 'Slide ' + (idx + 1));
+        btn.addEventListener('click', () => goTo(idx));
+        dotsEl.append(btn);
+        return btn;
+      });
+
+      function renderOverview() {
+        overviewGrid.replaceChildren();
+        slides.forEach((slide, idx) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'overview-item';
+          item.setAttribute('aria-current', String(idx === current));
+          const num = document.createElement('small');
+          num.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const title = document.createElement('strong');
+          title.textContent = lang === 'en' ? slide.dataset.titleEn : slide.dataset.titleZh;
+          item.append(num, title);
+          item.addEventListener('click', () => {
+            goTo(idx);
+            toggleOverview(false);
+          });
+          overviewGrid.append(item);
+        });
+      }
+
+      function updateUI() {
+        slides.forEach((s, i) => s.classList.toggle('active', i === current));
+        dots.forEach((d, i) => d.setAttribute('aria-current', String(i === current)));
+        counterEl.textContent = (current + 1) + ' / ' + total;
+        progressEl.style.width = ((current + 1) / total * 100) + '%';
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === total - 1;
+        prevBtn.style.opacity = current === 0 ? '.45' : '1';
+        nextBtn.style.opacity = current === total - 1 ? '.45' : '1';
+        if (overviewModal.classList.contains('open')) renderOverview();
+      }
+
+      function goTo(index) {
+        const clamped = Math.max(0, Math.min(total - 1, index));
+        if (clamped === current) return;
+        current = clamped;
+        updateUI();
+        try { history.replaceState(null, '', '#slide-' + (current + 1)); } catch {}
+      }
+
+      function setLanguage(nextLang) {
+        lang = nextLang;
+        document.documentElement.lang = nextLang;
+        i18nNodes.forEach(({ el, en, zh }) => {
+          el.innerHTML = nextLang === 'en' ? en : zh;
+        });
+        langBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.lang === nextLang)));
+        updateFullscreenLabel();
+        if (overviewModal.classList.contains('open')) renderOverview();
+      }
+
+      function updateFullscreenLabel() {
+        const isFs = Boolean(document.fullscreenElement);
+        fsBtn.textContent = lang === 'en'
+          ? (isFs ? 'Exit Fullscreen (F)' : 'Fullscreen (F)')
+          : (isFs ? '退出全屏 (F)' : '全屏 (F)');
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      function toggleOverview(force) {
+        const open = force !== undefined ? force : !overviewModal.classList.contains('open');
+        overviewModal.classList.toggle('open', open);
+        if (open) renderOverview();
+      }
+
+      // Event Listeners
+      prevBtn.addEventListener('click', () => goTo(current - 1));
+      nextBtn.addEventListener('click', () => goTo(current + 1));
+      fsBtn.addEventListener('click', toggleFullscreen);
+      overviewBtn.addEventListener('click', () => toggleOverview());
+      closeOverviewBtn.addEventListener('click', () => toggleOverview(false));
+      langBtns.forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.lang !== lang) setLanguage(btn.dataset.lang);
+      }));
+      document.addEventListener('fullscreenchange', updateFullscreenLabel);
+
+      document.addEventListener('keydown', e => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'Escape' && overviewModal.classList.contains('open')) {
+          toggleOverview(false);
+          return;
+        }
+        if (e.key === 'g' || e.key === 'G') { e.preventDefault(); toggleOverview(); return; }
+        if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); return; }
+        if (overviewModal.classList.contains('open')) return;
+        if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); goTo(current + 1); }
+        else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); goTo(current - 1); }
+        else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+        else if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+      });
+
+      // Restore hash slide if present
+      const match = location.hash.match(/^#slide-(\d+)$/);
+      if (match) current = Math.max(0, Math.min(total - 1, Number(match[1]) - 1));
+      updateUI();
+      updateFullscreenLabel();
+    })();
+  </script>
+</body>
+</html>

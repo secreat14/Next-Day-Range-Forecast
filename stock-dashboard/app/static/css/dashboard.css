@@ -230,6 +230,33 @@ footer a { color: var(--accent); text-underline-offset: 3px; }
   .plot-compact { height: 216px; }
   .quote-panel .plot { height: 245px; }
 }
+.phase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; align-items: stretch; }
+.wide-table-panel { margin-top: 16px; }
+.legend .diag { border-color: var(--muted); border-top-style: dashed; }
+.legend .dot-low, .legend .dot-high { width: 8px; height: 8px; border-top: 0; border-radius: 50%; }
+.legend .dot-low { background: var(--accent); }
+.legend .dot-high { background: var(--down); }
+.table-scroll { overflow-x: auto; scrollbar-color: #40545d var(--panel-inset); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.data-table th, .data-table td { padding: 7px 9px; border-bottom: 1px solid var(--grid); text-align: left; white-space: nowrap; }
+.data-table th { color: var(--muted); font-weight: 650; font-size: 11px; border-bottom-color: var(--border); }
+.data-table th.num, .data-table td.num { text-align: right; font-family: var(--mono); }
+.data-table tbody tr:hover { background: #121c21; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table .err-low { color: var(--accent); }
+.data-table .err-high { color: var(--down); }
+.table-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.table-pager { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-inset); }
+.table-pager .segment { min-height: 26px; padding-inline: 8px; font-size: 11px; }
+.table-pager .segment:disabled { opacity: .45; cursor: default; }
+.pager-label { padding-inline: 6px; color: var(--muted); font: 600 11px var(--mono); }
+.sort-btn { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 4px; }
+.sort-btn:hover { color: var(--accent-dark); }
+.sort-btn[data-dir="asc"]::after { content: "↑"; color: var(--accent); }
+.sort-btn[data-dir="desc"]::after { content: "↓"; color: var(--accent); }
+@media (max-width: 900px) {
+  .phase-grid { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: 0s !important; }

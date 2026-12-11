@@ -195,6 +195,108 @@
         <p class="chart-footer" data-zh="每个点使用截至该日最近 30 个交易日的预测误差。">Each point uses forecast errors from the preceding 30 trading days, including the date shown.</p>
       </figure>
     </div>
+
+    <div class="phase-grid">
+      <figure class="panel">
+        <figcaption class="panel-head">
+          <div><h2 data-zh="预测校准相图">Prediction calibration phase plot</h2><p id="calibration-scope" data-zh="实际振幅 (x) vs. 随机森林预测 (y)">Actual range (x) vs. Random forest (y)</p></div>
+          <div class="legend">
+            <span><i class="diag"></i><span data-zh="理想对角线 y = x">Ideal y = x</span></span>
+            <span><i class="dot-low"></i><span data-zh="低误差">Low err</span></span>
+            <span><i class="dot-high"></i><span data-zh="高误差">High err</span></span>
+          </div>
+        </figcaption>
+        <div class="plot" id="calibration-plot">
+          <canvas tabindex="0" role="img" aria-label="Scatter phase plot of actual vs predicted daily range. Use left and right arrows to inspect points." data-zh-aria="实际振幅与预测振幅校准散点相图。用左右方向键查看数据点。"></canvas>
+          <div class="tooltip" hidden></div>
+        </div>
+        <p class="chart-footer" data-zh="点越靠近虚线 y = x，预测越准确；高振幅区向均值收缩反映随机森林的平滑特性。">Points near the dashed y = x line indicate accurate forecasts; compression at high ranges shows mean reversion.</p>
+      </figure>
+
+      <figure class="panel">
+        <figcaption class="panel-head">
+          <div><h2 data-zh="波动率滞后相空间图">Volatility lag phase portrait</h2><p id="phase-scope" data-zh="前一日振幅 R(t) vs. 次日实际振幅 R(t+1)">Prior-day range R(t) vs. Next-day R(t+1)</p></div>
+          <div class="legend">
+            <span><i class="diag"></i><span data-zh="持续性对角线 y = x">Persistence y = x</span></span>
+            <span><i class="actual"></i><span data-zh="中位数象限线">Median quadrants</span></span>
+          </div>
+        </figcaption>
+        <div class="plot" id="phase-plot">
+          <canvas tabindex="0" role="img" aria-label="Lag-1 volatility phase portrait comparing prior-day range to next-day range. Use left and right arrows to inspect points." data-zh-aria="滞后一阶波动率相空间图，对比前一日与次日振幅。用左右方向键查看数据点。"></canvas>
+          <div class="tooltip" hidden></div>
+        </div>
+        <p class="chart-footer" data-zh="四象限展示波动率聚集与状态转移：右上象限为高波动持续，右下为高波动回落。">Four quadrants reveal volatility clustering and regime transitions between consecutive trading sessions.</p>
+      </figure>
+
+      <figure class="panel">
+        <figcaption class="panel-head">
+          <div><h2 data-zh="预测残差分布直方图">Residual error distribution</h2><p data-zh="随机森林残差 (预测 − 实际，百分点)">Random forest residual (Predicted − Actual, pp)</p></div>
+          <div class="legend"><span><i class="diag"></i><span data-zh="零误差基准">Zero error (0 pp)</span></span></div>
+        </figcaption>
+        <div class="plot plot-compact" id="residual-plot">
+          <canvas tabindex="0" role="img" aria-label="Histogram of random forest prediction residuals. Use left and right arrows to inspect bins." data-zh-aria="随机森林预测残差分布直方图。用左右方向键查看各区间频数。"></canvas>
+          <div class="tooltip" hidden></div>
+        </div>
+        <p class="chart-footer" id="residual-summary" data-zh="直方图展示残差对称性与长尾分布。">Distribution of prediction residuals around zero error.</p>
+      </figure>
+
+      <section class="panel table-panel" aria-labelledby="stats-table-title">
+        <div class="panel-head">
+          <div><h2 id="stats-table-title" data-zh="pandas 特征与误差统计摘要">DataFrame summary statistics</h2><p data-zh="对应 Backtester.error_table() 与 describe() 汇总">Mirrors pandas describe() &amp; Backtester.error_table()</p></div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="summary-table" aria-label="Summary statistics table" data-zh-aria="统计摘要表">
+            <thead>
+              <tr>
+                <th scope="col" data-zh="序列 / 模型">Series / Model</th>
+                <th scope="col" class="num" data-zh="样本数">Count</th>
+                <th scope="col" class="num" data-zh="均值">Mean</th>
+                <th scope="col" class="num" data-zh="标准差">Std</th>
+                <th scope="col" class="num" data-zh="最小">Min</th>
+                <th scope="col" class="num" data-zh="中位数">50%</th>
+                <th scope="col" class="num" data-zh="最大">Max</th>
+                <th scope="col" class="num">MAE</th>
+                <th scope="col" class="num">RMSE</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel table-panel wide-table-panel" aria-labelledby="daily-table-title">
+      <div class="panel-head">
+        <div>
+          <h2 id="daily-table-title" data-zh="回测逐日预测明细表">Daily backtest records table</h2>
+          <p id="daily-table-info" data-zh="点击表头可排序，支持导出 CSV">Click column headers to sort · exportable as CSV</p>
+        </div>
+        <div class="table-actions">
+          <div class="table-pager">
+            <button class="segment" id="table-prev" type="button" data-zh="上一页">Prev</button>
+            <span class="pager-label" id="table-page-label">1 / 1</span>
+            <button class="segment" id="table-next" type="button" data-zh="下一页">Next</button>
+          </div>
+          <button class="action" id="export-csv" type="button" data-zh="导出 CSV">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table sortable" id="daily-table" aria-label="Daily backtest predictions table" data-zh-aria="逐日回测预测明细表">
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="date" data-zh="日期">Date</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="close" data-zh="收盘价">Close ($)</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="actual" data-zh="实际振幅%">Actual (%)</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="forest" data-zh="森林预测%">Forest (%)</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="fiveDay" data-zh="5日均值%">5D Avg (%)</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="priorDay" data-zh="前日振幅%">Prior Day (%)</button></th>
+              <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="absError" data-zh="绝对误差">Abs Error (pp)</button></th>
+            </tr>
+          </thead>
+          <tbody id="daily-table-body"></tbody>
+        </table>
+      </div>
+    </section>
       <section class="panel model-panel" id="history-model" aria-labelledby="history-model-title">
         <div class="panel-head">
           <div><h2 id="history-model-title" data-zh="随机森林决策节点">Random forest decision nodes</h2><p data-model-summary></p></div>
