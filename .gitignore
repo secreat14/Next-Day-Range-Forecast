@@ -1,15 +1,39 @@
+# Environments and caches
 .venv/
-.data/
-.live/
+node_modules/
 __pycache__/
 .pytest_cache/
 .coverage
-local-secrets/
-logs/
-.DS_Store
 *.py[cod]
+.data/
+.live/
+*.sqlite3*
+dist/
+build/
+.DS_Store
+
+# Secrets (never commit)
+local-secrets/
+selfdata.json
+.secrets/
+secrets/
 .env
 .env.*
 !.env.example
-*.sqlite3*
-docs/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Logs
+logs/
+*.log
+
+# Test workspaces and rules-update cache
+.worktrees/
+.cache/
+.rules-sync.json
+
+# Local AI settings
+.claude/settings.local.json
+CLAUDE.local.md

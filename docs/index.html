@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Next-Day Range Forecast 项目说明</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #222; background: #f6f7f9; line-height: 1.6; }
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin-top: 32px; font-size: 22px; }
+    nav a { margin-right: 16px; }
+    .notice { padding: 16px 20px; border-left: 4px solid #2867b2; background: #fff; }
+    .table-scroll { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; background: #fff; }
+    th, td { padding: 10px 12px; border: 1px solid #dfe3e8; text-align: left; vertical-align: top; }
+    th { background: #eef1f4; }
+    code { padding: 2px 5px; background: #eef1f4; border-radius: 4px; overflow-wrap: anywhere; }
+    pre { overflow: auto; padding: 16px; background: #20242a; color: #f5f7fa; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">项目说明</a><a href="api-interfaces.html">接口审阅</a><a href="references.html">官方来源</a></nav>
+    <h1>Next-Day Range Forecast</h1>
+    <p>CS5130 课程大作业：在本机运行的看板，用随机森林预测美股和 ETF 下一交易日的振幅（<code>100 × (最高 − 最低) / 前收盘</code>），并与两个朴素基线比较。</p>
+
+    <h2>两个视图</h2>
+    <div class="table-scroll" role="region" aria-label="视图说明" tabindex="0"><table>
+      <thead><tr><th>视图</th><th>数据</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>实时预测</td><td>Yahoo Finance 或 Alpaca 最近约两年的日线，缓存在本机 SQLite</td><td>下一交易日的振幅预测、K 线图、前 3 棵决策树，并标出当前输入经过的路径</td></tr>
+        <tr><td>历史回测</td><td>Kaggle 数据集中 AAPL、MSFT、AMZN、SPY、QQQ、IWM 的日线</td><td>2015–2017 年逐年扩展窗口回测，按 MAE、RMSE 与“5 日平均振幅”“前一日振幅”两个基线对比</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>如何运行</h2>
+    <pre>cd stock-dashboard
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python server.py</pre>
+    <p>然后打开 <code>http://127.0.0.1:18765/</code>。Alpaca 凭据是可选的，配置方法见仓库 README。</p>
+
+    <h2>当前状态</h2>
+    <ul>
+      <li>代码基线：main <code>d0e3244</code>；在该提交上运行 pytest，90 项通过（2026-12-10）。</li>
+      <li>release：未发布。待办事项（看板页面版本号、日志落盘、凭据位置、测试位置）见根目录 <code>TODO.md</code>。</li>
+    </ul>
+
+    <h2>文件分工</h2>
+    <p>这些 HTML 页面供人阅读。AI 执行时以根目录的 <code>FINAL_GOAL.md</code>、<code>TODO.md</code>、<code>AI_TASKS.md</code> 和 <code>services/stock-dashboard/*.md</code> 为准。</p>
+  </main>
+  <!-- project-version:start -->
+  <footer style="max-width:1100px;margin:0 auto;padding:16px 20px 32px;color:#555;text-align:center">版本 0.1.0</footer>
+  <!-- project-version:end -->
+</body>
+</html>

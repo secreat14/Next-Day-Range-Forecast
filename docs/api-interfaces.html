@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>前后端接口审阅文档</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #222; background: #f6f7f9; line-height: 1.6; }
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin-top: 32px; font-size: 22px; }
+    nav a { margin-right: 16px; }
+    .notice { padding: 16px 20px; border-left: 4px solid #2867b2; background: #fff; }
+    .table-scroll { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; background: #fff; }
+    th, td { padding: 10px 12px; border: 1px solid #dfe3e8; text-align: left; vertical-align: top; }
+    th { background: #eef1f4; }
+    code { padding: 2px 5px; background: #eef1f4; border-radius: 4px; overflow-wrap: anywhere; }
+    pre { overflow: auto; padding: 16px; background: #20242a; color: #f5f7fa; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">项目说明</a><a href="api-interfaces.html">接口审阅</a><a href="references.html">官方来源</a></nav>
+    <h1>前后端接口审阅文档</h1>
+    <div class="notice">供人工审阅。AI 执行时以 <code>services/stock-dashboard/CONTRACT.md</code> 为准；修改接口时先改契约，再同步本页。最后更新：2026-12-10。</div>
+
+    <h2>stock-dashboard（前端模块：<code>app/static/js/dashboard.js</code>）</h2>
+    <p>本机地址 <code>http://127.0.0.1:18765</code>，无需身份验证。错误统一返回 <code>{"error": "&lt;code&gt;"}</code>。</p>
+    <div class="table-scroll" role="region" aria-label="接口目录" tabindex="0"><table>
+      <thead><tr><th>标识</th><th>方式与地址</th><th>输入</th><th>成功返回</th><th>主要错误</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>instruments.list</td><td><code>GET /api/instruments</code></td><td>无</td><td>数组，每项 <code>{symbol, name, kind}</code></td><td>500 internal_error</td><td>使用中</td></tr>
+        <tr><td>instruments.add</td><td><code>POST /api/instruments</code></td><td>JSON <code>{"symbol"}</code></td><td><code>{symbol, name, kind}</code></td><td>400 invalid_request / invalid_symbol / unsupported_symbol；404 symbol_not_found；401/403 Alpaca 凭据错误；503 provider_unavailable</td><td>使用中</td></tr>
+        <tr><td>forecast.get</td><td><code>GET /api/forecast?symbol=AAPL</code></td><td>query <code>symbol</code></td><td>instrument、sourceState、各交易日字段、quotes、forecast、reason</td><td>400 invalid_symbol；404 symbol_not_found；503 provider_unavailable / invalid_provider_data</td><td>使用中</td></tr>
+        <tr><td>forecast.refresh</td><td><code>POST /api/refresh</code></td><td>JSON <code>{"symbol"}</code></td><td>同 forecast.get（强制同步）</td><td>同 forecast.get，另加 400 invalid_request</td><td>使用中</td></tr>
+        <tr><td>history.status</td><td><code>GET /api/history/status</code></td><td>无</td><td><code>{"state": ready|building|missing|failed}</code></td><td>—</td><td>使用中</td></tr>
+        <tr><td>static</td><td><code>GET /static/history/{backtest,quotes,models}.json</code></td><td>无</td><td>预先生成的回测 JSON</td><td>503 history_building（Retry-After: 5）；404 not_found</td><td>使用中</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2>forecast.get 返回示例（数值为虚构）</h2>
+    <pre>{
+  "instrument": {"symbol": "AAPL", "name": "Apple", "kind": "EQUITY"},
+  "provider": "Yahoo Finance",
+  "sourceState": "current",
+  "expectedSession": "2026-12-09",
+  "latestSession": "2026-12-09",
+  "targetSession": "2026-12-10",
+  "currency": "USD",
+  "forecast": {"amplitude": 1.84, "baseline": 1.92, "trainingRows": 480, "estimators": 200, "...": "..."},
+  "reason": null
+}</pre>
+    <p>完整字段、错误码含义和前端处理方式见 <code>services/stock-dashboard/CONTRACT.md</code>。</p>
+  </main>
+  <!-- project-version:start -->
+  <footer style="max-width:1100px;margin:0 auto;padding:16px 20px 32px;color:#555;text-align:center">版本 0.1.0</footer>
+  <!-- project-version:end -->
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>官方资料与网址审阅</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #222; background: #f6f7f9; line-height: 1.6; }
+    main { max-width: 1100px; margin: 0 auto; padding: 40px 20px 64px; }
+    h1 { margin: 0 0 8px; font-size: 32px; }
+    h2 { margin-top: 32px; font-size: 22px; }
+    nav a { margin-right: 16px; }
+    .notice { padding: 16px 20px; border-left: 4px solid #2867b2; background: #fff; }
+    .table-scroll { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; min-width: 760px; border-collapse: collapse; background: #fff; }
+    th, td { padding: 10px 12px; border: 1px solid #dfe3e8; text-align: left; vertical-align: top; }
+    th { background: #eef1f4; }
+    code { padding: 2px 5px; background: #eef1f4; border-radius: 4px; overflow-wrap: anywhere; }
+    pre { overflow: auto; padding: 16px; background: #20242a; color: #f5f7fa; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="index.html">项目说明</a><a href="api-interfaces.html">接口审阅</a><a href="references.html">官方来源</a></nav>
+    <h1>官方资料与网址审阅</h1>
+    <div class="notice">同步自 <code>services/stock-dashboard/REFERENCES.md</code>。下列网址尚未联网核实，已记入 <code>TODO.md</code>。本页不包含任何密钥。</div>
+    <div class="table-scroll" role="region" aria-label="官方资料表" tabindex="0"><table>
+      <thead><tr><th>名称</th><th>网址</th><th>用途</th><th>登录或权限</th><th>核对状态</th></tr></thead>
+      <tbody>
+        <tr><td>Yahoo Finance chart 接口</td><td><code>https://query1.finance.yahoo.com/v8/finance/chart/{symbol}</code></td><td>默认日线来源</td><td>无需登录；没有官方公开文档</td><td>未核实</td></tr>
+        <tr><td>Alpaca Market Data API</td><td><code>https://data.alpaca.markets/v2/stocks/bars</code></td><td>可选日线来源（SIP feed）</td><td>Paper API key</td><td>未核实</td></tr>
+        <tr><td>Alpaca Paper Trading 入门</td><td><a href="https://alpaca.markets/learn/start-paper-trading">alpaca.markets/learn/start-paper-trading</a></td><td>申请 Paper API key</td><td>Alpaca 账号</td><td>未核实</td></tr>
+        <tr><td>Kaggle Huge Stock Market Dataset</td><td><a href="https://www.kaggle.com/datasets/borismarjanovic/price-volume-data-for-all-us-stocks-etfs">kaggle.com/datasets/borismarjanovic/…</a></td><td>回测数据（CC0）</td><td>下载需要 Kaggle 账号</td><td>未核实</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+  <!-- project-version:start -->
+  <footer style="max-width:1100px;margin:0 auto;padding:16px 20px 32px;color:#555;text-align:center">版本 0.1.0</footer>
+  <!-- project-version:end -->
+</body>
+</html>
