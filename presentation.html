@@ -27,6 +27,7 @@
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
       background: radial-gradient(circle at 18% 0%, rgba(86, 235, 204, 0.06), transparent 42%), var(--bg);
@@ -313,6 +314,11 @@
     .overview-item small { color: var(--accent); font: 700 11px var(--mono); }
     .overview-item strong { font-size: 14px; }
 
+    @media (min-width: 961px) {
+      .slide { padding-inline: 40px; }
+      .slide-inner { width: 1080px; }
+      .grid-2 pre.code-block { font-size: 10.5px; }
+    }
     @media (max-width: 960px) {
       .slide { padding: 64px 22px 64px; }
       .grid-2, .grid-3, .grid-4, .grid-wide-left, .pipe-strip { grid-template-columns: minmax(0, 1fr); }
@@ -323,7 +329,7 @@
   <!-- Top Bar: Left Language Toggle (Default EN) & Right Fullscreen / Overview -->
   <header class="topbar">
     <div class="top-left">
-      <div class="lang-switch" role="group" aria-label="Language switch">
+      <div class="lang-switch" role="group" aria-label="Language switch" hidden>
         <button class="lang-btn" type="button" data-lang="en" aria-pressed="true">EN</button>
         <button class="lang-btn" type="button" data-lang="zh-CN" aria-pressed="false">中文</button>
       </div>
@@ -363,9 +369,9 @@
               <div class="kpi-note" data-zh="Pytest 覆盖 9 大核心模块">Pytest Across 9 Modules</div>
             </div>
             <div class="card inset">
-              <div class="kpi-label" data-zh="RMSE 降幅">RMSE Gain</div>
-              <div class="kpi-value">-14.3%</div>
-              <div class="kpi-note" data-zh="显著优于前一日基线">vs. Prior-Day Baseline</div>
+              <div class="kpi-label" data-zh="RMSE 对比 5 日平均">RMSE vs. 5-Day Avg</div>
+              <div class="kpi-value">-4.5%</div>
+              <div class="kpi-note" data-zh="MAE 基本持平（0.495 vs. 0.486）">MAE ties (0.495 vs. 0.486)</div>
             </div>
           </div>
           <div class="cover-footer">
@@ -403,7 +409,7 @@
           <div class="card">
             <h3 data-zh="双视图一体化方案">Our Application</h3>
             <ul class="points">
-              <li data-zh="<strong>实时预测视图：</strong>接入 Yahoo Finance 或 Alpaca 行情，本机 SQLite 缓存，支持随时添加任意美股或 ETF 代码并实时训练预测。"><strong>Live Forecast:</strong> Fetches ~2 years of daily bars (Yahoo / Alpaca), caches in SQLite, and forecasts any US ticker.</li>
+              <li data-zh="<strong>实时预测视图：</strong>接入 Yahoo Finance 或 Alpaca 行情，本机 SQLite 缓存，支持随时添加以美元交易的美国股票或 ETF 代码并实时训练预测。"><strong>Live Forecast:</strong> Fetches ~2 years of daily bars (Yahoo / Alpaca), caches in SQLite, and forecasts any USD-listed U.S. stock or ETF.</li>
               <li data-zh="<strong>历史回测视图：</strong>在 6 只 Kaggle 标的上执行 2015–2017 逐年扩展窗口回测，与双基线同台量化对比。"><strong>Historical Backtest:</strong> Expanding walk-forward evaluation (2015–2017) on 6 Kaggle tickers vs. 2 naive baselines.</li>
             </ul>
           </div>
@@ -441,7 +447,7 @@
             <rect x="30" y="60" width="183" height="86" rx="8" fill="#132229" stroke="#385361"/>
             <text x="121" y="88" fill="#eef6f8" font-size="13" font-weight="700" text-anchor="middle">Interactive Dashboard</text>
             <text x="121" y="108" fill="#93a7b3" font-size="11" font-family="monospace" text-anchor="middle">index.html + dashboard.js</text>
-            <text x="121" y="128" fill="#56ebcc" font-size="10.5" text-anchor="middle">10 Charts &amp; Tables · EN/中文</text>
+            <text x="121" y="128" fill="#56ebcc" font-size="10.5" text-anchor="middle">10 Charts &amp; Tables</text>
 
             <rect x="30" y="186" width="183" height="106" rx="8" fill="#101a20" stroke="#275148" stroke-dasharray="4 3"/>
             <text x="121" y="213" fill="#a6f8e7" font-size="12.5" font-weight="700" text-anchor="middle">server.py</text>
@@ -451,12 +457,13 @@
 
             <rect x="268" y="60" width="206" height="72" rx="8" fill="#132229" stroke="#385361"/>
             <text x="371" y="88" fill="#eef6f8" font-size="13" font-weight="700" text-anchor="middle">DashboardServer</text>
-            <text x="371" y="108" fill="#93a7b3" font-size="11" font-family="monospace" text-anchor="middle">ThreadingHTTPServer (127.0.0.1)</text>
+            <text x="371" y="108" fill="#93a7b3" font-size="10" font-family="monospace" text-anchor="middle">ThreadingHTTPServer (127.0.0.1)</text>
 
             <rect x="268" y="160" width="206" height="84" rx="8" fill="#132229" stroke="#385361"/>
             <text x="371" y="188" fill="#eef6f8" font-size="13" font-weight="700" text-anchor="middle">RequestHandler</text>
-            <text x="371" y="208" fill="#93a7b3" font-size="10.5" font-family="monospace" text-anchor="middle">/api/instruments · /api/forecast</text>
-            <text x="371" y="226" fill="#93a7b3" font-size="10.5" font-family="monospace" text-anchor="middle">/api/refresh · /static/ guard</text>
+            <text x="371" y="205" fill="#93a7b3" font-size="9.2" font-family="monospace" text-anchor="middle">/api/instruments · /api/forecast</text>
+            <text x="371" y="220" fill="#93a7b3" font-size="9.2" font-family="monospace" text-anchor="middle">/api/refresh · /api/history/status</text>
+            <text x="371" y="235" fill="#93a7b3" font-size="9.2" font-family="monospace" text-anchor="middle">/static/ guard</text>
 
             <rect x="534" y="58" width="164" height="58" rx="8" fill="#10352e" stroke="#3caa92"/>
             <text x="616" y="82" fill="#eef6f8" font-size="12.5" font-weight="700" text-anchor="middle">ForecastService</text>
@@ -467,8 +474,9 @@
             <text x="796" y="101" fill="#a6f8e7" font-size="10.5" text-anchor="middle">SHA-256 cache · Atomic write</text>
 
             <rect x="534" y="140" width="344" height="56" rx="8" fill="#211a32" stroke="#7c669e"/>
-            <text x="706" y="164" fill="#eef6f8" font-size="13" font-weight="700" text-anchor="middle">NextSessionForecaster (Single Shared Instance)</text>
-            <text x="706" y="183" fill="#d7c4ff" font-size="10.5" font-family="monospace" text-anchor="middle">features() · training_table() · fit() · explain() · forecast()</text>
+            <text x="706" y="158" fill="#eef6f8" font-size="12.5" font-weight="700" text-anchor="middle">NextSessionForecaster (shared instance)</text>
+            <text x="706" y="174" fill="#d7c4ff" font-size="10" font-family="monospace" text-anchor="middle">features() · training_table() · fit()</text>
+            <text x="706" y="188" fill="#d7c4ff" font-size="10" font-family="monospace" text-anchor="middle">explain() · forecast()</text>
 
             <rect x="534" y="220" width="108" height="78" rx="8" fill="#132229" stroke="#385361"/>
             <text x="588" y="245" fill="#eef6f8" font-size="11.5" font-weight="700" text-anchor="middle">PriceProvider</text>
@@ -548,8 +556,8 @@
               <text x="324" y="29" fill="#a6f8e7" font-size="10.5" font-family="monospace" text-anchor="middle">&lt;&lt;abstract&gt;&gt;</text>
               <text x="324" y="45" fill="#eef6f8" font-size="13" font-weight="700" text-anchor="middle">PriceProvider (ABC)</text>
               <line x1="200" y1="53" x2="448" y2="53" stroke="#275148"/>
-              <text x="212" y="69" fill="#d8ecf0" font-size="10.5" font-family="monospace">+ fetch(symbol, start, end) [abstract]</text>
-              <text x="212" y="83" fill="#56ebcc" font-size="10.5" font-family="monospace">+ finish(bars)  # shared template step</text>
+              <text x="212" y="69" fill="#d8ecf0" font-size="10.5" font-family="monospace">+ fetch(symbol) [abstract]</text>
+              <text x="212" y="83" fill="#56ebcc" font-size="10.5" font-family="monospace">+ finish(bars, empty_error) [static]</text>
 
               <line x1="324" y1="88" x2="324" y2="110" stroke="#56ebcc" stroke-width="1.5"/>
               <line x1="150" y1="110" x2="498" y2="110" stroke="#56ebcc" stroke-width="1.5"/>
@@ -560,13 +568,13 @@
               <text x="150" y="150" fill="#eef6f8" font-size="12.5" font-weight="700" text-anchor="middle">YahooFinance</text>
               <line x1="35" y1="158" x2="265" y2="158" stroke="#22303a"/>
               <text x="46" y="174" fill="#93a7b3" font-size="10.5" font-family="monospace">- http: JsonHttpClient</text>
-              <text x="46" y="187" fill="#a6f8e7" font-size="10.5" font-family="monospace">+ fetch() -&gt; ProviderBars</text>
+              <text x="46" y="187" fill="#a6f8e7" font-size="10.5" font-family="monospace">+ fetch() -&gt; (Instrument, [Bar])</text>
 
               <rect x="383" y="130" width="230" height="62" rx="7" fill="#132229" stroke="#385361"/>
               <text x="498" y="150" fill="#eef6f8" font-size="12.5" font-weight="700" text-anchor="middle">AlpacaDaily</text>
               <line x1="383" y1="158" x2="613" y2="158" stroke="#22303a"/>
-              <text x="394" y="174" fill="#93a7b3" font-size="10.5" font-family="monospace">- creds: AlpacaCredentials</text>
-              <text x="394" y="187" fill="#a6f8e7" font-size="10.5" font-family="monospace">+ fetch() -&gt; ProviderBars</text>
+              <text x="394" y="174" fill="#93a7b3" font-size="10.5" font-family="monospace">- credentials: AlpacaCredentials</text>
+              <text x="394" y="187" fill="#a6f8e7" font-size="10.5" font-family="monospace">+ fetch() -&gt; (Instrument, [Bar])</text>
 
               <rect x="18" y="230" width="196" height="106" rx="7" fill="#132229" stroke="#385361"/>
               <text x="116" y="250" fill="#eef6f8" font-size="12.5" font-weight="700" text-anchor="middle">ForecastService</text>
@@ -690,8 +698,8 @@ summary = long.groupby([<span class="str">'year'</span>,<span class="str">'model
       <div class="slide-inner">
         <div class="eyebrow" data-zh="可靠性与测试">QUALITY &amp; TESTING</div>
         <h2 data-zh="90 项自动化单元测试守护核心逻辑与边界防御">90 Pytest Tests Guarding Logic, Edge Cases &amp; Security</h2>
-        <p class="lead" data-zh="每个模块均配备独立测试文件，使用 FakeProvider 与冻结时钟实现零网络依赖的确定性验证。">
-          Every module has a dedicated test suite verifying normal flows, tricky market-calendar edge cases, and invalid inputs offline.
+        <p class="lead" data-zh="每个核心模块均配备独立测试文件，使用 FakeProvider 与冻结时钟实现零网络依赖的确定性验证。">
+          Every core module has a dedicated test suite verifying normal flows, tricky market-calendar edge cases, and invalid inputs offline.
         </p>
         <div class="grid-wide-left">
           <div class="card">
@@ -718,13 +726,13 @@ summary = long.groupby([<span class="str">'year'</span>,<span class="str">'model
               <h3 data-zh="工程最佳实践">Engineering Highlights</h3>
               <ul class="points">
                 <li data-zh="<strong>强类型契约：</strong>全面采用 TypedDict、Literal 与类型注解，API 载荷结构清晰。"><strong>Static Typing:</strong> Full type annotations with <code>TypedDict</code> and <code>Literal</code> contracts.</li>
-                <li data-zh="<strong>完整文档：</strong>所有公开类与方法均附带参数、返回值与可运行示例 docstring。"><strong>Self-Documenting Code:</strong> Clear docstrings with executable examples on every public API.</li>
+                <li data-zh="<strong>完整文档：</strong>全部 93 个公开类与函数都有 docstring，其中 74 个附带用法示例。"><strong>Self-Documenting Code:</strong> All 93 public classes and functions have docstrings; 74 include a usage example.</li>
                 <li data-zh="<strong>安全默认：</strong>服务仅绑定 127.0.0.1，凭据通过 .env 隔离且不提交至仓库。"><strong>Safe Defaults:</strong> Localhost-only binding, static path guard, git-ignored credentials.</li>
               </ul>
             </div>
             <pre class="code-block" style="margin-top:16px;">$ cd stock-dashboard
 $ .venv/bin/python -m pytest -q
-<span class="str">90 passed in ~6.5s</span></pre>
+<span class="str">90 passed</span></pre>
           </div>
         </div>
       </div>
@@ -811,15 +819,16 @@ $ .venv/bin/python -m pytest -q
     <section class="slide" data-title-en="Benchmarks & Cross-Asset Heatmap" data-title-zh="图表详解：误差对比与跨标的矩阵">
       <div class="slide-inner">
         <div class="eyebrow" data-zh="回测结果与对比">BENCHMARKS</div>
-        <h2 data-zh="随机森林显著压低极端误差，宽基 ETF 可预测性远高于个股">Lower Tail Error on RMSE &amp; Clear ETF vs. Stock Spread</h2>
+        <h2 data-zh="随机森林 RMSE 更低、MAE 与 5 日基线持平；ETF 误差低于个股">Lower RMSE, Tied MAE &amp; a Clear ETF vs. Stock Spread</h2>
         <p class="lead" data-zh="基于 2015–2017 年 4,332 个样本外预测的真实回测统计（单位：百分点 pp，越低越好）。">
           Real out-of-sample performance across all 4,332 forecasts (2015–2017, percentage points; lower is better).
         </p>
         <div class="grid-2">
           <!-- Real Visual Error Bars -->
           <div class="card">
-            <h3 data-zh="模型误差对比柱状图（支持 MAE / RMSE 切换）">Model Error Comparison (Overall RMSE)</h3>
-            <div class="bench-bars">
+            <h3 data-zh="模型误差对比（整体 RMSE 与 MAE）">Model Error Comparison (Overall RMSE &amp; MAE)</h3>
+            <div style="font:700 11px var(--mono); letter-spacing:.08em; color:var(--muted); margin-top:10px;">RMSE</div>
+            <div class="bench-bars" style="margin-top:8px;">
               <div class="bench-row best">
                 <div class="bench-head"><span data-zh="随机森林 (200 棵树)">Random Forest (200 trees)</span><b>0.770 pp</b></div>
                 <div class="bench-track"><div class="bench-fill" style="width:85.6%"></div></div>
@@ -833,11 +842,26 @@ $ .venv/bin/python -m pytest -q
                 <div class="bench-track"><div class="bench-fill" style="width:100%"></div></div>
               </div>
             </div>
+            <div style="font:700 11px var(--mono); letter-spacing:.08em; color:var(--muted); margin-top:4px;">MAE</div>
+            <div class="bench-bars" style="margin-top:8px;">
+              <div class="bench-row">
+                <div class="bench-head"><span data-zh="随机森林 (200 棵树)">Random Forest (200 trees)</span><b>0.495 pp</b></div>
+                <div class="bench-track"><div class="bench-fill" style="width:87.3%"></div></div>
+              </div>
+              <div class="bench-row best">
+                <div class="bench-head"><span data-zh="5 日平均振幅基线">5-Day Average Baseline</span><b>0.486 pp</b></div>
+                <div class="bench-track"><div class="bench-fill" style="width:85.7%"></div></div>
+              </div>
+              <div class="bench-row">
+                <div class="bench-head"><span data-zh="前一日振幅基线">Prior-Day Baseline</span><b>0.567 pp</b></div>
+                <div class="bench-track"><div class="bench-fill" style="width:100%"></div></div>
+              </div>
+            </div>
             <div class="card inset" style="padding:12px 14px; margin-top:14px;">
               <p style="font-size:13px; color:var(--muted);">
                 <strong style="color:var(--accent-dark);" data-zh="图表解读：">Key Takeaway:</strong>
-                <span data-zh="随机森林整体 MAE（0.495 pp）比前一日基线低 12.7%；而在对大误差更敏感的 RMSE 上（0.770 pp），同时领先 5 日基线（-4.5%）和前一日基线（-14.3%），说明其对极端波动尖峰更具鲁棒性。">
-                  Random Forest cuts RMSE by <strong>4.5%</strong> vs. the 5-day average and <strong>14.3%</strong> vs. prior-day range, proving stronger resilience on volatile tail days.
+                <span data-zh="在对大误差更敏感的 RMSE 上，随机森林比 5 日平均低 4.5%，比前一日振幅低 14.3%。但在 MAE 上它与 5 日平均基本持平（0.495 vs. 0.486 pp）：优势来自高波动日的大误差更少，而不是日常预测更准。">
+                  On RMSE, which weights large misses more, the forest is <strong>4.5%</strong> lower than the 5-day average and <strong>14.3%</strong> lower than the prior-day range. On MAE it ties the 5-day average (<strong>0.495 vs. 0.486 pp</strong>): its edge comes from fewer large misses on volatile days, not from better typical days.
                 </span>
               </p>
             </div>
@@ -879,8 +903,8 @@ $ .venv/bin/python -m pytest -q
             </table>
             <p style="font-size:12.5px; color:var(--muted); margin-top:10px;">
               <strong style="color:var(--accent-dark);" data-zh="图表解读：">Insight:</strong>
-              <span data-zh="宽基 ETF（SPY/IWM/QQQ）误差显著低于个股（AMZN/AAPL），且 2017 年低波环境下全线误差下降；看板中点击任意单元格即可一键联动筛选。">
-                Diversified ETFs show far lower error than single stocks, and 2017's low-volatility regime lowered MAE across all 6 assets. Clicking any cell filters the dashboard.
+              <span data-zh="宽基 ETF（SPY/IWM/QQQ）的误差低于个股（AMZN/AAPL），主要因为 ETF 的日振幅本身更小；2017 年低波环境下 6 个标的误差全线下降。看板中点击任意单元格即可联动筛选。">
+                ETFs show lower error than single stocks, mainly because their daily ranges are smaller, and 2017's low-volatility regime lowered MAE for all 6 assets. Clicking any cell filters the dashboard.
               </span>
             </p>
           </div>
@@ -892,9 +916,9 @@ $ .venv/bin/python -m pytest -q
     <section class="slide" data-title-en="Phase Plots & Residual Diagnostics" data-title-zh="图表详解：相图与残差诊断">
       <div class="slide-inner">
         <div class="eyebrow" data-zh="深度诊断可视化">DIAGNOSTIC VISUALS</div>
-        <h2 data-zh="相空间与残差分布：看清模型校准度与市场状态转移">Phase Portraits &amp; Residual Symmetry</h2>
-        <p class="lead" data-zh="三组统计诊断图从预测校准、滞后波动率状态转移与误差长尾结构三个维度验证模型行为。">
-          Three diagnostic plots inspect calibration accuracy, day-to-day volatility state transitions, and residual symmetry.
+        <h2 data-zh="相空间与残差分布：看清模型校准度与市场状态转移">Phase Portraits &amp; Residual Distribution</h2>
+        <p class="lead" data-zh="三组统计诊断图从预测校准、滞后波动率状态转移与误差分布三个维度检查模型行为。">
+          Three diagnostic plots inspect calibration, day-to-day volatility transitions, and the shape of the residuals.
         </p>
         <div class="grid-3">
           <div class="viz-card">
@@ -904,17 +928,17 @@ $ .venv/bin/python -m pytest -q
                 <line x1="30" y1="96" x2="240" y2="96" stroke="#22303a"/>
                 <line x1="30" y1="12" x2="30" y2="96" stroke="#22303a"/>
                 <line x1="30" y1="96" x2="224" y2="14" stroke="#93a7b3" stroke-dasharray="4 3"/>
-                <circle cx="58" cy="82" r="3.6" fill="#56ebcc"/><circle cx="76" cy="74" r="3.6" fill="#56ebcc"/>
-                <circle cx="94" cy="69" r="3.6" fill="#56ebcc"/><circle cx="112" cy="62" r="3.6" fill="#56ebcc"/>
-                <circle cx="132" cy="58" r="3.6" fill="#89a4b5"/><circle cx="152" cy="52" r="3.6" fill="#89a4b5"/>
-                <circle cx="178" cy="49" r="3.6" fill="#ff6c82"/><circle cx="208" cy="44" r="3.6" fill="#ff6c82"/>
+                <circle cx="58" cy="70" r="3.6" fill="#89a4b5"/><circle cx="76" cy="67" r="3.6" fill="#56ebcc"/>
+                <circle cx="94" cy="64" r="3.6" fill="#56ebcc"/><circle cx="112" cy="60" r="3.6" fill="#56ebcc"/>
+                <circle cx="132" cy="57" r="3.6" fill="#56ebcc"/><circle cx="152" cy="53" r="3.6" fill="#89a4b5"/>
+                <circle cx="178" cy="49" r="3.6" fill="#ff6c82"/><circle cx="208" cy="45" r="3.6" fill="#ff6c82"/>
                 <text x="196" y="24" fill="#93a7b3" font-size="10" font-family="monospace">y = x</text>
                 <text x="135" y="111" fill="#93a7b3" font-size="9.5" font-family="monospace" text-anchor="middle">Actual Range (%)</text>
               </svg>
             </div>
             <div class="viz-caption">
               <p><strong data-zh="看什么：">What it shows:</strong> <span data-zh="以实际振幅为 x、随机森林预测为 y 绘制散点，叠加理想预测虚线 y=x 并按误差大小着色。">Actual (x) vs. Predicted (y) scatter with the ideal <code>y = x</code> line, colored by error tier.</span></p>
-              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="直观呈现随机森林在极端高波动区「向均值收缩」的统计特性（点位于 y=x 下方），清晰定位残差来源。">Visually reveals Random Forest mean-reversion compression on extreme high-range days.</span></p>
+              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="随机森林的预测向均值收缩：平静日预测偏高（点在 y=x 上方），高波动日预测偏低（点在 y=x 下方）。">Shows the forest shrinking toward the average: too high on calm days (above <code>y = x</code>), too low on volatile days (below it).</span></p>
             </div>
           </div>
 
@@ -936,7 +960,7 @@ $ .venv/bin/python -m pytest -q
             </div>
             <div class="viz-caption">
               <p><strong data-zh="看什么：">What it shows:</strong> <span data-zh="前一日振幅 R(t) 与次日振幅 R(t+1) 的滞后一阶相空间图，以中位数划分为四象限。">Lag-1 phase portrait plotting <code>R(t)</code> against <code>R(t+1)</code> split into median quadrants.</span></p>
-              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="样本高度聚集在左下（低波持续）与右上（高波持续）象限，实证滞后振幅特征的预测机理。">Quadrant clustering empirically demonstrates volatility persistence—validating our lag features.</span></p>
+              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="每只标的有 60–69% 的样本落在左下（低波持续）或右上（高波持续）象限（随机情况为 50%），支持使用滞后振幅作为特征。">60–69% of days per ticker fall in the low→low or high→high quadrants (50% would be chance), supporting the lagged-range features.</span></p>
             </div>
           </div>
 
@@ -945,22 +969,22 @@ $ .venv/bin/python -m pytest -q
             <div class="viz-canvas">
               <svg viewBox="0 0 260 116">
                 <line x1="20" y1="94" x2="240" y2="94" stroke="#22303a"/>
-                <rect x="34" y="86" width="16" height="8" fill="#89a4b5"/>
-                <rect x="54" y="76" width="16" height="18" fill="#89a4b5"/>
-                <rect x="74" y="54" width="16" height="40" fill="#56ebcc"/>
-                <rect x="94" y="28" width="16" height="66" fill="#56ebcc"/>
-                <rect x="114" y="16" width="16" height="78" fill="#56ebcc"/>
-                <rect x="134" y="24" width="16" height="70" fill="#56ebcc"/>
-                <rect x="154" y="50" width="16" height="44" fill="#56ebcc"/>
-                <rect x="174" y="74" width="16" height="20" fill="#89a4b5"/>
-                <rect x="194" y="84" width="16" height="10" fill="#89a4b5"/>
+                <rect x="34" y="91" width="16" height="3" fill="#89a4b5"/>
+                <rect x="54" y="89" width="16" height="5" fill="#89a4b5"/>
+                <rect x="74" y="85" width="16" height="9" fill="#89a4b5"/>
+                <rect x="94" y="74" width="16" height="20" fill="#56ebcc"/>
+                <rect x="114" y="52" width="16" height="42" fill="#56ebcc"/>
+                <rect x="134" y="16" width="16" height="78" fill="#56ebcc"/>
+                <rect x="154" y="34" width="16" height="60" fill="#56ebcc"/>
+                <rect x="174" y="70" width="16" height="24" fill="#56ebcc"/>
+                <rect x="194" y="87" width="16" height="7" fill="#89a4b5"/>
                 <line x1="130" y1="10" x2="130" y2="94" stroke="#eef6f8" stroke-dasharray="4 3"/>
                 <text x="130" y="109" fill="#93a7b3" font-size="10" font-family="monospace" text-anchor="middle">0 pp (Zero Error)</text>
               </svg>
             </div>
             <div class="viz-caption">
-              <p><strong data-zh="看什么：">What it shows:</strong> <span data-zh="随机森林残差（预测 − 实际）的 16 区间频数分布及 0 pp 零误差基准线。">16-bin frequency distribution of <code>Predicted − Actual</code> residuals centered at <code>0 pp</code>.</span></p>
-              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="动态统计均值偏差与误差落在 ±0.50 pp 内的样本占比，快速检验模型是否存在系统性偏置。">Automatically computes mean bias and % of sessions within <code>±0.50 pp</code> to verify unbiased calibration.</span></p>
+              <p><strong data-zh="看什么：">What it shows:</strong> <span data-zh="随机森林残差（预测 − 实际）的 16 区间频数分布及 0 pp 零误差基准线。">16-bin frequency distribution of <code>Predicted − Actual</code> residuals with a <code>0 pp</code> reference line.</span></p>
+              <p><strong data-zh="解读价值：">Insight:</strong> <span data-zh="自动计算均值偏差与误差在 ±0.50 pp 内的样本占比。6 只标的 2015–2017 合并后，随机森林平均偏高 0.078 pp，66% 的交易日预测偏高，少数高波动日出现大幅低估（长尾）。">Reports mean bias and the share within <code>±0.50 pp</code>. Across all 6 tickers (2015–2017) the forest runs <strong>+0.078 pp</strong> high and over-forecasts 66% of days, with a long tail of large under-forecasts on spike days.</span></p>
             </div>
           </div>
         </div>
@@ -980,20 +1004,25 @@ $ .venv/bin/python -m pytest -q
             <h3 data-zh="可交互随机森林决策树面板">Interactive Decision Tree Explorer</h3>
             <div class="viz-canvas" style="height:158px;">
               <svg viewBox="0 0 360 132">
-                <path d="M 180 32 C 180 56, 105 48, 105 70" fill="none" stroke="#43d6b0" stroke-width="2.5"/>
-                <path d="M 180 32 C 180 56, 255 48, 255 70" fill="none" stroke="#45616d" stroke-width="1.3"/>
-                <path d="M 105 90 C 105 104, 65 100, 65 112" fill="none" stroke="#45616d" stroke-width="1.3"/>
-                <path d="M 105 90 C 105 104, 145 100, 145 112" fill="none" stroke="#43d6b0" stroke-width="2.5"/>
-                <rect x="132" y="6" width="96" height="26" rx="6" fill="#10352e" stroke="#43d6b0"/>
-                <text x="180" y="23" fill="#a6f8e7" font-size="10.5" font-family="monospace" text-anchor="middle">N0 · 5D ≤ 1.42%</text>
-                <rect x="57" y="66" width="96" height="26" rx="6" fill="#10352e" stroke="#43d6b0"/>
-                <text x="105" y="83" fill="#a6f8e7" font-size="10.5" font-family="monospace" text-anchor="middle">N1 · 22D ≤ 1.18%</text>
-                <rect x="207" y="66" width="96" height="26" rx="6" fill="#15222a" stroke="#385361"/>
-                <text x="255" y="83" fill="#93a7b3" font-size="10.5" font-family="monospace" text-anchor="middle">N2 · 1D ≤ 2.35%</text>
-                <rect x="22" y="106" width="82" height="22" rx="5" fill="#211a32" stroke="#625183"/>
-                <text x="63" y="121" fill="#e4d6ff" font-size="10" font-family="monospace" text-anchor="middle">Leaf: 1.04%</text>
-                <rect x="108" y="106" width="84" height="22" rx="5" fill="#10352e" stroke="#56ebcc"/>
-                <text x="150" y="121" fill="#56ebcc" font-size="10" font-family="monospace" text-anchor="middle">Path: 1.38%</text>
+                <!-- Top of AAPL 2015 · Tree 1 (models.json); path drawn as the live view highlights it -->
+                <path d="M 180 30 C 180 44, 100 40, 100 54" fill="none" stroke="#43d6b0" stroke-width="2.5"/>
+                <path d="M 180 30 C 180 44, 272 40, 272 54" fill="none" stroke="#45616d" stroke-width="1.3"/>
+                <path d="M 100 78 C 100 90, 58 88, 58 100" fill="none" stroke="#43d6b0" stroke-width="2.5"/>
+                <path d="M 100 78 C 100 90, 176 88, 176 100" fill="none" stroke="#45616d" stroke-width="1.3"/>
+                <rect x="122" y="6" width="116" height="24" rx="6" fill="#10352e" stroke="#43d6b0"/>
+                <text x="180" y="22" fill="#a6f8e7" font-size="10" font-family="monospace" text-anchor="middle">N0 · 1D ≤ 2.384%</text>
+                <rect x="40" y="54" width="120" height="24" rx="6" fill="#10352e" stroke="#43d6b0"/>
+                <text x="100" y="70" fill="#a6f8e7" font-size="10" font-family="monospace" text-anchor="middle">N1 · 22D ≤ 1.879%</text>
+                <rect x="212" y="54" width="120" height="24" rx="6" fill="#15222a" stroke="#385361"/>
+                <text x="272" y="70" fill="#93a7b3" font-size="10" font-family="monospace" text-anchor="middle">N24 · 22D ≤ 2.069%</text>
+                <rect x="4" y="100" width="108" height="24" rx="6" fill="#10352e" stroke="#56ebcc"/>
+                <text x="58" y="116" fill="#56ebcc" font-size="10" font-family="monospace" text-anchor="middle">N2 · 5D ≤ 1.747%</text>
+                <rect x="120" y="100" width="112" height="24" rx="6" fill="#15222a" stroke="#385361"/>
+                <text x="176" y="116" fill="#93a7b3" font-size="10" font-family="monospace" text-anchor="middle">N15 · 5D ≤ 2.823%</text>
+                <text x="272" y="94" fill="#5d7480" font-size="11" font-family="monospace" text-anchor="middle">⋯</text>
+                <line x1="244" y1="113" x2="258" y2="113" stroke="#43d6b0" stroke-width="2.5"/>
+                <text x="262" y="116" fill="#93a7b3" font-size="9" font-family="monospace">Decision path</text>
+                <text x="356" y="129" fill="#5d7480" font-size="8.5" font-family="monospace" text-anchor="end">AAPL 2015 · Tree 1</text>
               </svg>
             </div>
             <div class="viz-caption">
@@ -1010,11 +1039,13 @@ $ .venv/bin/python -m pytest -q
                   <tr><th data-zh="序列">Series</th><th class="num">Mean</th><th class="num">Std</th><th class="num">50%</th><th class="num">MAE</th><th class="num">RMSE</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>Actual</td><td class="num">1.524</td><td class="num">0.941</td><td class="num">1.310</td><td class="num">—</td><td class="num">—</td></tr>
-                  <tr class="accent-row"><td>Random Forest</td><td class="num">1.518</td><td class="num">0.462</td><td class="num">1.440</td><td class="num">0.495</td><td class="num">0.770</td></tr>
-                  <tr><td>5-Day Avg</td><td class="num">1.522</td><td class="num">0.588</td><td class="num">1.395</td><td class="num">0.486</td><td class="num">0.806</td></tr>
+                  <tr><td>Actual</td><td class="num">2.011</td><td class="num">1.295</td><td class="num">1.756</td><td class="num">—</td><td class="num">—</td></tr>
+                  <tr class="accent-row"><td>Random Forest</td><td class="num">2.007</td><td class="num">0.505</td><td class="num">1.901</td><td class="num">0.695</td><td class="num">1.158</td></tr>
+                  <tr><td>5-Day Avg</td><td class="num">2.011</td><td class="num">0.867</td><td class="num">1.817</td><td class="num">0.774</td><td class="num">1.332</td></tr>
+                  <tr><td>Prior Day</td><td class="num">2.013</td><td class="num">1.295</td><td class="num">1.756</td><td class="num">0.783</td><td class="num">1.263</td></tr>
                 </tbody>
               </table>
+              <p style="font-size:11.5px; color:var(--muted); margin-top:6px;" data-zh="AAPL · 2015 年（252 个交易日，单位 %/百分点）——与左侧决策树同一模型">AAPL · 2015 (252 sessions, % / pp) — same model as the tree</p>
             </div>
             <div class="viz-caption">
               <p><strong data-zh="统计摘要表：">Summary Table:</strong> <span data-zh="随时间区间实时计算 Count / Mean / Std / Min / 50% / Max / MAE / RMSE，直接呼应 pandas describe() 与 error_table()。">Dynamically mirrors pandas <code>describe()</code> and <code>Backtester.error_table()</code> for any filtered period.</span></p>
@@ -1039,7 +1070,7 @@ $ .venv/bin/python -m pytest -q
               <div class="step-num">1</div>
               <div>
                 <strong data-zh="实时预测与动态新增代码">Live Forecast &amp; Dynamic Ticker Addition</strong>
-                <p style="font-size:13px; color:var(--muted);" data-zh="查看 AAPL 次日振幅预测与 SQLite 同步状态，并在搜索框输入任意美股代码（如 NVDA）实时拉取行情并训练模型。">Inspect AAPL's forecast and SQLite sync status, then add any US ticker (e.g., <code>NVDA</code>) on the fly.</p>
+                <p style="font-size:13px; color:var(--muted);" data-zh="查看 AAPL 次日振幅预测与 SQLite 同步状态，并在搜索框输入以美元交易的美国股票或 ETF 代码（如 NVDA）实时拉取行情并训练模型。">Inspect AAPL's forecast and SQLite sync status, then add a USD-listed U.S. stock or ETF (e.g., <code>NVDA</code>) on the fly.</p>
               </div>
             </div>
             <div class="step-item">
@@ -1053,7 +1084,7 @@ $ .venv/bin/python -m pytest -q
               <div class="step-num">3</div>
               <div>
                 <strong data-zh="热力图一键切换标的与年份">Cross-Asset Heatmap Filtering</strong>
-                <p style="font-size:13px; color:var(--muted);" data-zh="点击热力图中的 SPY 2017 与 AMZN 2016，直观对比低波 ETF 与高波个股的 K 线与滚动误差。">Click SPY 2017 vs. AMZN 2016 in the heatmap to update every chart simultaneously.</p>
+                <p style="font-size:13px; color:var(--muted);" data-zh="先点击热力图中的 AAPL 2015（即第 10 页的决策树与统计表），再对比 SPY 2017 与 AMZN 2016，观察低波 ETF 与高波个股的 K 线与滚动误差。">Click AAPL 2015 (the tree and table from slide 10), then SPY 2017 vs. AMZN 2016; every chart updates together.</p>
               </div>
             </div>
             <div class="step-item">
@@ -1085,8 +1116,8 @@ cd stock-dashboard
 .venv/bin/python server.py
 <span class="str">http://127.0.0.1:18765/</span></pre>
             </div>
-            <p style="font-size:12.5px; color:var(--muted); margin-top:16px; padding-top:12px; border-top:1px solid var(--border);" data-zh="全部 4,332 条历史回测与 10 项图表/表格均已静态预构建，无网络环境也可完整流畅演示。">
-              All 4,332 historical forecasts and 10 interactive charts/tables run 100% locally—even offline.
+            <p style="font-size:12.5px; color:var(--muted); margin-top:16px; padding-top:12px; border-top:1px solid var(--border);" data-zh="历史回测视图（4,332 条预测）已预先计算，无网络也能演示；实时预测视图需要联网，已缓存的标的除外。">
+              The History view (4,332 forecasts) is precomputed and works offline; the Live view needs a network connection unless the symbol is already cached.
             </p>
           </div>
         </div>
@@ -1105,6 +1136,7 @@ cd stock-dashboard
           <div class="card">
             <h3 data-zh="当前局限性">Current Limitations</h3>
             <ul class="points">
+              <li data-zh="<strong>效果依赖市场环境：</strong>整体 MAE 与 5 日平均持平（0.495 vs. 0.486 pp）。2015 年 6 个标的全部优于两条基线，但 2017 年 6 个标的的 MAE 全部不如 5 日平均：随机森林无法预测低于训练区间的振幅，平静市场中预测偏高。"><strong>Accuracy Depends on the Regime:</strong> Pooled MAE ties the 5-day average (0.495 vs. 0.486 pp). The forest beat both baselines for all 6 tickers in 2015 but trailed the 5-day average on MAE for all 6 in 2017: it cannot forecast below the ranges it trained on, so it runs high in calm markets.</li>
               <li data-zh="<strong>精简特征空间：</strong>目前仅基于 1/5/22 日历史振幅建模，尚未纳入财报日历、成交量异动或 VIX 宏观情绪。"><strong>Compact Feature Space:</strong> Uses only 1D/5D/22D price amplitude; omits earnings dates, volume shocks, and VIX.</li>
               <li data-zh="<strong>免费接口波动风险：</strong>默认 Yahoo Finance 接口非官方公开文档 API，存在限流或变更可能（已由 Alpaca 适配器与 SQLite 缓存兜底）。"><strong>Upstream Feed Variability:</strong> Yahoo's unofficial endpoint can rate-limit (mitigated by Alpaca SIP &amp; SQLite cache).</li>
               <li data-zh="<strong>教学演示定位：</strong>仅面向本机单用户日线分析，不构成投资建议，不涉及实盘交易下单。"><strong>Educational Scope:</strong> Single-user localhost daily analytics—strictly for research and demonstration.</li>
@@ -1240,7 +1272,22 @@ cd stock-dashboard
         });
         langBtns.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.lang === nextLang)));
         updateFullscreenLabel();
+        fitSlides();
         if (overviewModal.classList.contains('open')) renderOverview();
+      }
+
+      function fitSlides() {
+        const wide = window.innerWidth > 960;
+        slides.forEach(slide => {
+          const inner = slide.querySelector('.slide-inner');
+          inner.style.zoom = '';
+          if (!wide) return;
+          const style = getComputedStyle(slide);
+          const width = slide.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          const height = slide.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+          const scale = Math.min(width / inner.offsetWidth, height / inner.offsetHeight, 1.6);
+          inner.style.zoom = String(scale);
+        });
       }
 
       function toggleFullscreen() {
@@ -1266,6 +1313,11 @@ cd stock-dashboard
         if (btn.dataset.lang !== lang) setLanguage(btn.dataset.lang);
       }));
       document.addEventListener('fullscreenchange', updateFullscreenLabel);
+      let fitFrame = 0;
+      window.addEventListener('resize', () => {
+        cancelAnimationFrame(fitFrame);
+        fitFrame = requestAnimationFrame(fitSlides);
+      });
 
       document.addEventListener('keydown', e => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1286,6 +1338,8 @@ cd stock-dashboard
       if (match) current = Math.max(0, Math.min(total - 1, Number(match[1]) - 1));
       updateUI();
       updateFullscreenLabel();
+      fitSlides();
+      document.fonts?.ready.then(fitSlides);
     })();
   </script>
 </body>

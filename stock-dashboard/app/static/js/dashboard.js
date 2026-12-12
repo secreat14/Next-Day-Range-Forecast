@@ -63,6 +63,7 @@ function startDashboard() {
         modelSummary: model => model.estimators + ' 棵树 · 训练样本 ' + model.trainingRows.toLocaleString('zh-CN') + ' 条 · ' + model.trainingStart + ' 至 ' + model.trainingEnd,
         features: { range1: '最近一日振幅', range5: '5 日平均振幅', range22: '22 日平均振幅' },
         residual: '残差 (预测−实际)', absError: '绝对误差', deltaRange: '振幅变化 ΔR', count: '交易日数', binRange: '误差区间', residualSeries: '随机森林残差',
+        rangeTo: ' 至 ', beyondRange: edge => '超出 ' + edge + ' pp',
         residualSummary: (mean, within) => '均值偏差 ' + (mean >= 0 ? '+' : '') + mean.toFixed(3) + ' pp · ' + within.toFixed(1) + '% 样本误差在 ±0.50 pp 内',
         tableInfo: (total, shown) => '共 ' + total + ' 条回测记录，当前显示第 ' + shown + ' 条 · 点击表头排序',
       },
@@ -103,6 +104,7 @@ function startDashboard() {
         modelSummary: model => model.estimators + ' trees · ' + model.trainingRows.toLocaleString('en') + ' training samples · ' + model.trainingStart + ' to ' + model.trainingEnd,
         features: { range1: 'Most recent daily range', range5: '5-day average range', range22: '22-day average range' },
         residual: 'Residual (Pred−Act)', absError: 'Abs error', deltaRange: 'Range change ΔR', count: 'Sessions', binRange: 'Residual bin', residualSeries: 'RF residual',
+        rangeTo: ' to ', beyondRange: edge => 'Beyond ' + edge + ' pp',
         residualSummary: (mean, within) => 'Mean bias ' + (mean >= 0 ? '+' : '') + mean.toFixed(3) + ' pp · ' + within.toFixed(1) + '% within ±0.50 pp',
         tableInfo: (total, shown) => total + ' observations · showing ' + shown + ' · click headers to sort',
       },
@@ -837,14 +839,16 @@ function startDashboard() {
       }
 
       setValues(values) {
-        const maxAbs = Math.max(...values.map(v => Math.abs(v)), 0.5);
-        const bound = Math.ceil(maxAbs * 4) / 4;
+        const magnitudes = values.map(v => Math.abs(v)).sort((a, b) => a - b);
+        const typical = magnitudes.length ? magnitudes[Math.floor(0.99 * (magnitudes.length - 1))] : 0;
+        const bound = Math.max(0.5, Math.ceil(typical * 4) / 4);
         const numBins = 16;
         const step = (2 * bound) / numBins;
-        this.bins = Array.from({ length: numBins }, (_, i) => ({ low: -bound + i * step, high: -bound + (i + 1) * step, count: 0 }));
+        this.bins = Array.from({ length: numBins }, (_, i) => ({ low: -bound + i * step, high: -bound + (i + 1) * step, count: 0, overflow: 0 }));
         for (const v of values) {
           const idx = Math.max(0, Math.min(numBins - 1, Math.floor((v + bound) / step)));
           this.bins[idx].count++;
+          if (Math.abs(v) > bound) this.bins[idx].overflow++;
         }
         this.total = values.length;
         this.bound = bound;
@@ -870,13 +874,24 @@ function startDashboard() {
         if (index === null || !this.geometry) return;
         const bin = this.bins[index];
         const labels = strings[language];
+        const signed = value => (value >= 0 ? '+' : '') + value.toFixed(2);
         const heading = document.createElement('strong');
-        heading.textContent = (bin.low >= 0 ? '+' : '') + bin.low.toFixed(2) + ' to ' + (bin.high >= 0 ? '+' : '') + bin.high.toFixed(2) + ' pp';
+        heading.textContent = bin.overflow && index === 0 ? '≤ ' + signed(bin.high) + ' pp'
+          : bin.overflow ? '≥ ' + signed(bin.low) + ' pp'
+          : signed(bin.low) + labels.rangeTo + signed(bin.high) + ' pp';
         const line = document.createElement('span');
         const b = document.createElement('b');
         b.textContent = bin.count + ' (' + (100 * bin.count / Math.max(1, this.total)).toFixed(1) + '%)';
         line.append(labels.count, b);
-        this.tooltip.replaceChildren(heading, line);
+        const rows = [heading, line];
+        if (bin.overflow) {
+          const extra = document.createElement('span');
+          const e = document.createElement('b');
+          e.textContent = String(bin.overflow);
+          extra.append(labels.beyondRange(signed(index === 0 ? bin.low : bin.high)), e);
+          rows.push(extra);
+        }
+        this.tooltip.replaceChildren(...rows);
         const barX = this.geometry.left + (index + 0.5) * (this.geometry.right - this.geometry.left) / this.bins.length;
         this.tooltip.style.left = Math.max(2, Math.min(this.host.clientWidth - this.tooltip.offsetWidth - 2, barX + 10)) + 'px';
         this.tooltip.style.top = '12px';
@@ -924,9 +939,11 @@ function startDashboard() {
         ctx.beginPath(); ctx.moveTo(zeroX, top); ctx.lineTo(zeroX, bottom); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = color.muted; ctx.textBaseline = 'top';
-        ctx.textAlign = 'left'; ctx.fillText('-' + this.bound.toFixed(2), left, bottom + 7);
+        const lowEdge = this.bins[0].overflow ? '≤ -' : '-';
+        const highEdge = this.bins.at(-1).overflow ? '≥ +' : '+';
+        ctx.textAlign = 'left'; ctx.fillText(lowEdge + this.bound.toFixed(2), left, bottom + 7);
         ctx.textAlign = 'center'; ctx.fillText('0 pp', zeroX, bottom + 7);
-        ctx.textAlign = 'right'; ctx.fillText('+' + this.bound.toFixed(2), right, bottom + 7);
+        ctx.textAlign = 'right'; ctx.fillText(highEdge + this.bound.toFixed(2), right, bottom + 7);
       }
     }
 
@@ -1680,8 +1697,9 @@ function startDashboard() {
     });
 
     let startingLanguage = 'en';
+    const languageSwitchShown = !document.querySelector('.language-switch')?.hidden;
     try {
-      if (localStorage.getItem('stock-forecast-language') === 'zh-CN') startingLanguage = 'zh-CN';
+      if (languageSwitchShown && localStorage.getItem('stock-forecast-language') === 'zh-CN') startingLanguage = 'zh-CN';
     } catch {}
     applyLanguage(startingLanguage);
     if (hasLocalAPI) {
