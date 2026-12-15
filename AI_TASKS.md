@@ -6,13 +6,13 @@
 - 权威索引：main 工作区（`大作业/`）根目录的 AI_TASKS.md；权威进度：同处的 TODO.md。
 - 其他 worktree：`../大作业-modular-core`（分支 `refactor/modular-core`），只作参考，不作为状态记录。
 - 人类协作者：Qizhuo Shen 通过 GitHub PR 提交代码。
-- 当前写入占用：无。
+- 当前写入占用：TASK-20261215-001（`speech_script.html`、`AI_TASKS.md`）。
 
 ## 活动任务
 
 | 任务编号 | 执行者 | 范围 | 分支 | 状态 | 下一步 |
 | --- | --- | --- | --- | --- | --- |
-| 无 | - | - | - | 无活动任务 | 见 TODO.md「下一步」 |
+| TASK-20261215-001 | Claude Code（Opus 5.5） | 新增 `speech_script.html`：12 页演讲的中英对照讲稿（14:30，无配音） | main | 已完成，未提交 | 用户排练后确认并提交 |
 
 ## 已归档
 
