@@ -371,7 +371,7 @@
             <div class="card inset">
               <div class="kpi-label" data-zh="RMSE 对比 5 日平均">RMSE vs. 5-Day Avg</div>
               <div class="kpi-value">-4.5%</div>
-              <div class="kpi-note" data-zh="MAE 基本持平（0.495 vs. 0.486）">MAE ties (0.495 vs. 0.486)</div>
+              <div class="kpi-note" data-zh="MAE 略高（0.495 vs. 0.486）">MAE slightly higher (0.495 vs. 0.486)</div>
             </div>
           </div>
           <div class="cover-footer">
@@ -824,7 +824,7 @@ $ .venv/bin/python -m pytest -q
     <section class="slide" data-title-en="Benchmarks & Cross-Asset Heatmap" data-title-zh="图表详解：误差对比与跨标的矩阵">
       <div class="slide-inner">
         <div class="eyebrow" data-zh="回测结果与对比">BENCHMARKS</div>
-        <h2 data-zh="随机森林 RMSE 更低、MAE 与 5 日基线持平；ETF 误差低于个股">Lower RMSE, Tied MAE &amp; a Clear ETF vs. Stock Spread</h2>
+        <h2 data-zh="随机森林 RMSE 更低、MAE 略高于 5 日基线；ETF 误差低于个股">Lower RMSE, Slightly Higher MAE &amp; a Clear ETF vs. Stock Spread</h2>
         <p class="lead" data-zh="基于 2015–2017 年 4,332 个样本外预测的真实回测统计（单位：百分点 pp，越低越好）。">
           Real out-of-sample performance across all 4,332 forecasts (2015–2017, percentage points; lower is better).
         </p>
@@ -865,8 +865,8 @@ $ .venv/bin/python -m pytest -q
             <div class="card inset" style="padding:12px 14px; margin-top:14px;">
               <p style="font-size:13px; color:var(--muted);">
                 <strong style="color:var(--accent-dark);" data-zh="图表解读：">Key Takeaway:</strong>
-                <span data-zh="在对大误差更敏感的 RMSE 上，随机森林比 5 日平均低 4.5%，比前一日振幅低 14.3%。但在 MAE 上它与 5 日平均基本持平（0.495 vs. 0.486 pp）：优势来自高波动日的大误差更少，而不是日常预测更准。">
-                  On RMSE, which weights large misses more, the forest is <strong>4.5%</strong> lower than the 5-day average and <strong>14.3%</strong> lower than the prior-day range. On MAE it ties the 5-day average (<strong>0.495 vs. 0.486 pp</strong>): its edge comes from fewer large misses on volatile days, not from better typical days.
+                <span data-zh="在对大误差更敏感的 RMSE 上，随机森林比 5 日平均低 4.5%，比前一日振幅低 14.3%。但在 MAE 上它略高于 5 日平均（0.495 vs. 0.486 pp）：优势来自高波动日的大误差更少，而不是日常预测更准。">
+                  On RMSE, which weights large misses more, the forest is <strong>4.5%</strong> lower than the 5-day average and <strong>14.3%</strong> lower than the prior-day range. On MAE it is slightly higher than the 5-day average (<strong>0.495 vs. 0.486 pp</strong>): its edge comes from fewer large misses on volatile days, not from better typical days.
                 </span>
               </p>
             </div>
@@ -1141,7 +1141,7 @@ cd stock-dashboard
           <div class="card">
             <h3 data-zh="当前局限性">Current Limitations</h3>
             <ul class="points">
-              <li data-zh="<strong>效果依赖市场环境：</strong>整体 MAE 与 5 日平均持平（0.495 vs. 0.486 pp）。2015 年 6 个标的全部优于两条基线，但 2017 年 6 个标的的 MAE 全部不如 5 日平均：随机森林无法预测低于训练区间的振幅，平静市场中预测偏高。"><strong>Accuracy Depends on the Regime:</strong> Pooled MAE ties the 5-day average (0.495 vs. 0.486 pp). The forest beat both baselines for all 6 tickers in 2015 but trailed the 5-day average on MAE for all 6 in 2017: it cannot forecast below the ranges it trained on, so it runs high in calm markets.</li>
+              <li data-zh="<strong>效果依赖市场环境：</strong>整体 MAE 略高于 5 日平均（0.495 vs. 0.486 pp）。2015 年 6 个标的全部优于两条基线，但 2017 年 6 个标的的 MAE 全部不如 5 日平均：随机森林无法预测低于训练区间的振幅，平静市场中预测偏高。"><strong>Accuracy Depends on the Regime:</strong> Pooled MAE is slightly higher than the 5-day average (0.495 vs. 0.486 pp). The forest beat both baselines for all 6 tickers in 2015 but trailed the 5-day average on MAE for all 6 in 2017: it cannot forecast below the ranges it trained on, so it runs high in calm markets.</li>
               <li data-zh="<strong>精简特征空间：</strong>目前仅基于 1/5/22 日历史振幅建模，尚未纳入财报日历、成交量异动或 VIX 宏观情绪。"><strong>Compact Feature Space:</strong> Uses only 1D/5D/22D price amplitude; omits earnings dates, volume shocks, and VIX.</li>
               <li data-zh="<strong>免费接口波动风险：</strong>默认 Yahoo Finance 接口非官方公开文档 API，存在限流或变更可能（已由 Alpaca 适配器与 SQLite 缓存兜底）。"><strong>Upstream Feed Variability:</strong> Yahoo's unofficial endpoint can rate-limit (mitigated by Alpaca SIP &amp; SQLite cache).</li>
               <li data-zh="<strong>教学演示定位：</strong>仅面向本机单用户日线分析，不构成投资建议，不涉及实盘交易下单。"><strong>Educational Scope:</strong> Single-user localhost daily analytics—strictly for research and demonstration.</li>
