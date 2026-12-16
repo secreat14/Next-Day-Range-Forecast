@@ -656,12 +656,13 @@
           <div class="card">
             <h3 data-zh="清洗与边界保护 (HistoricalDataset.load)">Cleaning &amp; Integrity Guard</h3>
             <pre class="code-block"><span class="cm"># Standardize dates, sort chronologically, keep latest duplicate</span>
-frame = (raw.rename(columns=str.lower)
-  .assign(date=pd.to_datetime(raw.Date).dt.strftime(<span class="str">'%Y-%m-%d'</span>))
+frame = raw.rename(columns=str.lower)
+frame = (frame.assign(date=pd.to_datetime(frame.date).dt.strftime(<span class="str">'%Y-%m-%d'</span>))
   .sort_values(<span class="str">'date'</span>).drop_duplicates(<span class="str">'date'</span>, keep=<span class="str">'last'</span>)
   .set_index(<span class="str">'date'</span>)[[<span class="str">'open'</span>,<span class="str">'high'</span>,<span class="str">'low'</span>,<span class="str">'close'</span>,<span class="str">'volume'</span>]])
 
 <span class="cm"># Vectorized OHLC physical envelope check</span>
+prices = frame[[<span class="str">'open'</span>,<span class="str">'high'</span>,<span class="str">'low'</span>,<span class="str">'close'</span>]]
 valid = (np.isfinite(prices).all(axis=1) &amp; (prices &gt; 0).all(axis=1)
   &amp; (frame.low &lt;= frame[[<span class="str">'open'</span>,<span class="str">'close'</span>]].min(axis=1))
   &amp; (frame.high &gt;= frame[[<span class="str">'open'</span>,<span class="str">'close'</span>]].max(axis=1))
@@ -672,19 +673,23 @@ valid = (np.isfinite(prices).all(axis=1) &amp; (prices &gt; 0).all(axis=1)
           </div>
           <div class="card">
             <h3 data-zh="特征构建与多模型汇总">Feature Engineering &amp; Error Table</h3>
-            <pre class="code-block"><span class="cm"># NextSessionForecaster: rolling features &amp; next-day target</span>
+            <pre class="code-block"><span class="cm"># NextSessionForecaster (windows = 5, 22): features &amp; next-day target</span>
 amplitude = 100 * (prices.high - prices.low) / prices.close.shift()
-feats = pd.DataFrame({
+features = pd.DataFrame({
   <span class="str">'range1'</span>: amplitude,
   <span class="str">'range5'</span>: amplitude.rolling(5).mean(),
   <span class="str">'range22'</span>: amplitude.rolling(22).mean(),
 })
-table = feats.assign(target=feats.range1.shift(-1)).dropna()
+table = features.assign(target=features.range1.shift(-1)).dropna()
 
-<span class="cm"># Backtester.error_table(): melt + groupby aggregation</span>
-long = errors.assign(year=preds.index.str[:4]).melt(
+<span class="cm"># Backtester.error_table(): melt + groupby (+ symbol level if present)</span>
+errors = predictions[[<span class="str">'forest'</span>,<span class="str">'five_day'</span>,<span class="str">'prior_day'</span>]].sub(
+  predictions.actual, axis=0)
+long = errors.assign(year=predictions.index.str[:4]).melt(
   id_vars=<span class="str">'year'</span>, var_name=<span class="str">'model'</span>, value_name=<span class="str">'error'</span>)
-summary = long.groupby([<span class="str">'year'</span>,<span class="str">'model'</span>]).error.agg(mae=..., rmse=...)</pre>
+long.groupby([<span class="str">'year'</span>,<span class="str">'model'</span>]).error.agg(
+  mae=lambda error: error.abs().mean(),
+  rmse=lambda error: float(np.sqrt((error ** 2).mean())))</pre>
             <p style="font-size:12.5px; color:var(--muted); margin-top:8px;" data-zh="防穿越机制：实时预测先通过 prices.reindex(sessions) 对齐 NYSE 交易日历，跨缺失日特征自动置 NaN 并剔除。">
               <strong>Gap guard:</strong> Live forecasts call <code>prices.reindex(sessions)</code> against the NYSE calendar so rolling windows never bridge missing days.
             </p>
