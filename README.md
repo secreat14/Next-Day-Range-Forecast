@@ -44,6 +44,7 @@ cp .env.example .env    # then fill in both values
 | --- | --- | --- |
 | Dashboard browser | `GET /api/instruments`, `POST /api/instruments` | This project's local Python server returns or adds a ticker. |
 | Dashboard browser | `GET /api/forecast?symbol=AAPL`, `POST /api/refresh` | This project's local Python server returns a next-session forecast or requests fresh bars. |
+| Dashboard browser or tools | `GET /api/history/status` | This project's local Python server reports whether the History files are missing, building, ready or failed. |
 | Dashboard browser | `GET /static/history/{backtest,quotes,models}.json` | This project's local Python server provides the precomputed Kaggle backtest. |
 | Python Yahoo adapter | `GET https://query1.finance.yahoo.com/v8/finance/chart/{symbol}` | Yahoo Finance chart endpoint for daily U.S. stock and ETF bars. Yahoo is the default without Alpaca credentials. |
 | Python Alpaca adapter | `GET https://data.alpaca.markets/v2/stocks/bars` | Alpaca Market Data API for daily stock bars using the SIP feed and a configured Alpaca key pair. |
@@ -57,7 +58,7 @@ stock-dashboard/data/kaggle/stocks/{aapl,msft,amzn}.us.txt
 stock-dashboard/data/kaggle/etfs/{spy,qqq,iwm}.us.txt
 ```
 
-The generated results are committed in `stock-dashboard/app/static/history/`, so the History view works without the Kaggle files. When the files are present, the server rebuilds the results at startup whenever the data, the pipeline code, the model settings or the library versions change (about 2 seconds).
+The generated results are committed in `stock-dashboard/app/static/history/`, so the History view works without the Kaggle files. When the files are present, the server rebuilds the results at startup whenever the data, the pipeline code, the model settings or the library versions change (a few seconds).
 
 ## Project layout
 
@@ -157,7 +158,7 @@ The History view reads three pre-built JSON files instead of calling the API. `H
 2. **Load and clean.** `HistoricalDataset` reads each file with pandas, sorts by date, drops repeated dates and rows with impossible prices. Zero-volume rows are kept, because volume is not a model input and dropping them would leave gaps in the rolling windows.
 3. **Evaluate.** `Backtester` builds features on the full history, labels each row with the session it predicts, and for each of 2015, 2016 and 2017 trains on every earlier day from 2010 (an expanding walk-forward), then predicts that year. Each row keeps the actual range, the forest's forecast and two baselines: the 5-day average and the previous day's range.
 4. **Write.** The results go to `app/static/history/` as `backtest.json` (per-day actuals and forecasts), `quotes.json` (prices for the candlestick chart) and `models.json` (training windows and the first three trees per year). Each file is written to a temporary name and moved into place; `manifest.json` is written last, so an interrupted build is redone on the next start.
-5. **Serve.** The page fetches the three files from `/static/history/` and computes MAE, RMSE and the rolling error charts in the browser. The browser loads history when selected and retries while a first build is running. The live view initializes independently of history.
+5. **Serve.** The page fetches the three files from `/static/history/` and computes every statistic in the browser: MAE and RMSE for the heatmap and summary table, the rolling 30-day MAE, the calibration and volatility-lag phase plots, the residual histogram and the `describe()`-style summary statistics. `quotes.json` feeds the candlestick chart and `models.json` the tree explorer. The browser loads history when selected and retries while a first build is running (the server answers `503 history_building`). The live view initializes independently of history.
 
 The Kaggle files and the generated files are both committed, so a fresh clone can serve the History view immediately and rebuild it from source. If the Kaggle files are ever missing, the existing generated files are kept as they are.
 
